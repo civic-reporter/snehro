@@ -494,6 +494,7 @@ function showLive({ on, heading, info, action }) {
   $('live-heading').textContent = heading;
   $('live-info').textContent = info;
   $('live-button').textContent = action;
+  $('copy-live').hidden = true; // only a host with a running session has a link to copy
 }
 
 function showHostIdle() {
@@ -513,6 +514,17 @@ function showHosting(count) {
     info: `${count} ${count === 1 ? 'person is' : 'people are'} listening. Keep this page open. When nothing is playing, a song you add starts at once.`,
     action: 'End session',
   });
+  $('copy-live').hidden = false;
+}
+
+async function copyLiveLink() {
+  try {
+    await navigator.clipboard.writeText($('live-link').value);
+    status('Live link copied. Send it to your listeners.');
+  } catch {
+    $('live-link').select();
+    status('Copy the live link and send it to your listeners.');
+  }
 }
 
 async function startHosting() {
@@ -535,13 +547,7 @@ async function startHosting() {
   const link = liveLink();
   $('live-link').value = link;
   $('live-link').hidden = false;
-  try {
-    await navigator.clipboard.writeText(link);
-    status('Live link copied. Send it to your listeners.');
-  } catch {
-    $('live-link').select();
-    status('Copy the live link and send it to your listeners.');
-  }
+  await copyLiveLink();
 }
 
 function stopHosting() {
@@ -748,6 +754,7 @@ $('add-playlist').addEventListener('click', () => {
   importPlaylist(pendingPlaylist);
 });
 $('live-button').addEventListener('click', onLiveButton);
+$('copy-live').addEventListener('click', copyLiveLink);
 $('poster').addEventListener('click', () => next(1));
 $('toggle-play').addEventListener('click', togglePlay);
 $('mini').addEventListener('click', () => setMini(!$('player-box').classList.contains('mini')));
