@@ -51,6 +51,23 @@ function saveDraft() {
   }
 }
 
+/** Clears the owner's list and reloads, for a completely new screen. Your name is kept. */
+function startFresh() {
+  const warning = hosting ? ' Your live session will end, and listeners will need a new link.' : '';
+  if (!window.confirm(`Start fresh? This removes all songs and the list name from this browser. It cannot be undone.${warning}`)) return;
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Storage is blocked, so nothing was saved: reloading is enough.
+  }
+  const wasHosting = Boolean(hosting);
+  if (wasHosting) stopHosting();
+  history.scrollRestoration = 'manual'; // open the new screen at the top
+  window.scrollTo(0, 0);
+  // Leave time for listeners to be told that the session ended.
+  setTimeout(() => location.replace(pageUrl()), wasHosting ? 500 : 0);
+}
+
 // ---------- UI ----------
 
 function status(message) {
@@ -727,6 +744,7 @@ function start() {
   $('editor').hidden = !editing;
   $('publish').hidden = !editing;
   $('home').hidden = editing;
+  $('fresh').hidden = !editing;
   if (editing) showHostIdle();
   render();
 }
@@ -754,6 +772,7 @@ $('add-playlist').addEventListener('click', () => {
   importPlaylist(pendingPlaylist);
 });
 $('live-button').addEventListener('click', onLiveButton);
+$('fresh').addEventListener('click', startFresh);
 $('copy-live').addEventListener('click', copyLiveLink);
 $('poster').addEventListener('click', () => next(1));
 $('toggle-play').addEventListener('click', togglePlay);

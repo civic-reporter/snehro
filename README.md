@@ -19,6 +19,10 @@ The songs are stored in the link itself, so send a new one after you change your
 A playlist link copied while a song is selected opens at that song and the time you had reached.
 That time is fixed when you copy it. To follow along as you keep listening, use a live session.
 
+Your list stays in this browser, so refreshing the page keeps it. For a completely new screen,
+press **Start fresh**. After you confirm, it removes your songs and list name (your name is kept)
+and ends any live session.
+
 ## YouTube playlists
 
 Paste a playlist link to copy its songs into your list (up to 200 in total). If you paste a
