@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
 import {
-  MAX_SONGS, parseVideoId, parsePlaylistId, isUsername, normalizePlaylist, encodePlaylist,
+  MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
 } from '../lib.js';
 
@@ -46,20 +45,6 @@ test('invalid songs are dropped and the list is capped', () => {
   const result = normalizePlaylist({ name: 5, songs });
   assert.equal(result.name, 'My songs');
   assert.equal(result.songs.length, MAX_SONGS);
-});
-
-test('page names cannot escape the users folder', () => {
-  assert.ok(isUsername('anna-2'));
-  for (const bad of ['', '../x', 'a/b', '-a', 'A', 'a.json']) assert.ok(!isUsername(bad), bad);
-});
-
-test('every published page is valid', () => {
-  const folder = new URL('../users/', import.meta.url);
-  for (const file of readdirSync(folder).filter((f) => f.endsWith('.json'))) {
-    assert.ok(isUsername(file.slice(0, -5)), `bad file name: ${file}`);
-    const data = JSON.parse(readFileSync(new URL(file, folder)));
-    assert.deepEqual(normalizePlaylist(data), data, `invalid content: ${file}`);
-  }
 });
 
 test('reads playlist IDs only from YouTube links', () => {

@@ -1,5 +1,5 @@
 import {
-  MAX_SONGS, parseVideoId, parsePlaylistId, isUsername, normalizePlaylist, encodePlaylist,
+  MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
 } from './lib.js';
 import { isSessionId, hostSession, joinSession } from './live.js';
@@ -174,12 +174,15 @@ function render() {
       const down = button('down', `Move ${song.title} down`, () => move(i, 1));
       up.disabled = i === 0;
       down.disabled = i === playlist.songs.length - 1;
-      item.append(
+      const tools = document.createElement('div');
+      tools.className = 'tools';
+      tools.append(
         up,
         down,
         button('edit', `Rename ${song.title}`, () => rename(i)),
         button('remove', `Remove ${song.title}`, () => remove(i)),
       );
+      item.append(tools);
     }
     list.append(item);
   });
@@ -451,21 +454,6 @@ async function copyShareLink() {
   }
 }
 
-function downloadPageFile() {
-  if (!playlist.songs.length) return status('Add a song first.');
-  const username = $('username').value.trim().toLowerCase();
-  if (!isUsername(username)) {
-    return status('Page name: use letters, numbers and hyphens, starting with a letter or number.');
-  }
-  const blob = new Blob([`${JSON.stringify(playlist, null, 2)}\n`], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `${username}.json`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-  status(`Put ${username}.json in the users folder of the repository. Your page will be ${pageUrl()}?u=${username}`);
-}
-
 // ---------- Live sessions ----------
 
 const listMessage = () => ({ type: 'list', playlist });
@@ -669,24 +657,12 @@ function onLiveButton() {
 
 // ---------- Which page are we showing? ----------
 
-async function loadUserPage(username) {
-  if (!isUsername(username)) return null;
-  try {
-    // no-cache: show the owner's latest songs after they republish.
-    const response = await fetch(`users/${username}.json`, { cache: 'no-cache' });
-    return response.ok ? normalizePlaylist(await response.json()) : null;
-  } catch {
-    return null;
-  }
-}
-
-async function start() {
-  const username = new URLSearchParams(location.search).get('u');
+function start() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const shared = hash.get('p');
   const live = hash.get('live');
   sessionId = live !== null && isSessionId(live) ? live : null;
-  editing = username === null && shared === null && live === null;
+  editing = shared === null && live === null;
 
   if (live !== null) {
     playlist = { name: 'Live session', songs: [] };
@@ -697,14 +673,10 @@ async function start() {
     playlist = loadDraft();
     $('name').value = playlist.name;
   } else {
-    const loaded = shared !== null
-      ? decodePlaylist(shared)
-      : await loadUserPage(username.toLowerCase());
+    const loaded = decodePlaylist(shared);
     playlist = loaded ?? { name: 'Page not found', songs: [] };
-    if (shared !== null) startAt = parseStart(hash, playlist.songs.length);
-    if (!loaded) {
-      status(shared !== null ? 'This share link is damaged or incomplete.' : 'No page has that name.');
-    }
+    startAt = parseStart(hash, playlist.songs.length);
+    if (!loaded) status('This share link is damaged or incomplete.');
     $('empty').textContent = 'No songs here.';
   }
 
@@ -737,7 +709,6 @@ $('fullscreen').hidden = !document.fullscreenEnabled;
 $('previous').addEventListener('click', () => next(-1));
 $('next').addEventListener('click', () => next(1));
 $('share').addEventListener('click', copyShareLink);
-$('download').addEventListener('click', downloadPageFile);
 // Opening a share link from the same tab only changes the hash.
 window.addEventListener('hashchange', () => location.reload());
 

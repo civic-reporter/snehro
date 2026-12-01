@@ -4,7 +4,6 @@ export const MAX_SONGS = 200;
 const MAX_TEXT = 150;
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const PLAYLIST_ID = /^[A-Za-z0-9_-]{10,80}$/;
-const USERNAME = /^[a-z0-9][a-z0-9-]{0,38}$/;
 
 function parseUrl(text) {
   try {
@@ -43,12 +42,10 @@ export function parseVideoId(input) {
   return id && ID.test(id) ? id : null;
 }
 
-export const isUsername = (name) => USERNAME.test(name);
-
 const clean = (value, fallback) =>
   (typeof value === 'string' && value.trim().slice(0, MAX_TEXT)) || fallback;
 
-/** Playlists come from links and files anyone can write, so validate everything. */
+/** Playlists come from links and live hosts anyone can write, so validate everything. */
 export function normalizePlaylist(data) {
   const songs = Array.isArray(data?.songs) ? data.songs : [];
   return {

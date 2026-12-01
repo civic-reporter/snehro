@@ -13,18 +13,8 @@ It is a static site for GitHub Pages: no server, accounts, API keys or build ste
 
 ## Use it
 
-Open the site, paste YouTube links, and then share your list in one of two ways.
-
-| | Playlist link | Permanent page |
-|---|---|---|
-| Address | `…/snehro/#p=…` (long) | `…/snehro/?u=yourname` |
-| How | Press **Copy share link** | Add `users/yourname.json` to this repository |
-| After you change songs | Send the new link | Replace the file; the address stays the same |
-| Who can do it | Anyone | Anyone with write access, or by pull request |
-
-To publish a permanent page, enter a page name (lowercase letters, numbers, hyphens),
-press **Download page file**, and upload it into the `users` folder on GitHub
-(**Add file → Upload files**). [`users/demo.json`](users/demo.json) is an example, shown at `?u=demo`.
+Open the site, paste YouTube links, press **Copy share link** and send the link.
+The songs are stored in the link itself, so send a new one after you change your list.
 
 A playlist link copied while a song is selected opens at that song and the time you had reached.
 That time is fixed when you copy it. To follow along as you keep listening, use a live session.
@@ -64,7 +54,7 @@ use the controls inside the video.
 
 - Your unpublished list is saved only in your own browser.
 - Anyone who has a page's address can see it, and everything in a public repository is public.
-- With a playlist link or permanent page, listeners play at their own pace. Only live sessions are in step.
+- With a playlist link, listeners play at their own pace. Only live sessions are in step.
 - Some videos cannot be played on other sites (their owner disabled embedding) or are
   blocked in some countries. The player skips them.
 - Songs play in YouTube's own player, so ads and YouTube's terms apply. Phones may
