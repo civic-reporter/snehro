@@ -1,6 +1,6 @@
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, isUsername, normalizePlaylist, encodePlaylist,
-  decodePlaylist, normalizeState, syncActions,
+  decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
 } from './lib.js';
 import { isSessionId, hostSession, joinSession } from './live.js';
 
@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 let playlist = normalizePlaylist(null);
 let editing = true;
 let current = -1;
+let startAt = null; // where a share link asks playback to begin
 let player = null;
 let playerReady = null;
 let failures = 0;
@@ -75,7 +76,7 @@ function button(iconName, title, onClick) {
 /** Keeps the poster, "now playing" text and view buttons in step with the selection. */
 function renderStage() {
   const song = playlist.songs[current];
-  const cover = song ?? playlist.songs[0];
+  const cover = song ?? playlist.songs[startAt?.index ?? 0];
   const image = $('poster-image');
   image.hidden = !cover;
   if (cover) image.src = `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg`;
@@ -85,6 +86,9 @@ function renderStage() {
   $('view-modes').hidden = !song;
   $('now-label').textContent = song ? `Track ${current + 1} of ${playlist.songs.length}` : 'Ready';
   $('now-title').textContent = song?.title ?? (cover ? 'Press play to start' : 'Nothing to play yet');
+  if (!song && cover && startAt) {
+    $('now-title').textContent = `Press play to start “${cover.title}” at ${formatTime(startAt.seconds)}`;
+  }
   for (const id of ['previous', 'toggle-play', 'next', 'shuffle']) $(id).disabled = !cover;
 
   // Listeners: say so when the connected host is silent, or has gone.
@@ -139,8 +143,8 @@ function render() {
   $('eyebrow').textContent = sessionId ? 'Live session' : editing ? 'Your studio' : 'Shared playlist';
   const total = playlist.songs.length;
   $('count').textContent = `${total} ${total === 1 ? 'song' : 'songs'}`;
-  $('heading').textContent = editing ? 'My page' : playlist.name;
-  document.title = `${editing ? 'My page' : playlist.name} · Snehro`;
+  $('heading').textContent = editing ? 'Our music' : playlist.name;
+  document.title = `${editing ? 'Our music' : playlist.name} · Snehro`;
   const list = $('songs');
   list.replaceChildren();
   playlist.songs.forEach((song, i) => {
@@ -394,6 +398,9 @@ async function loadPlayer() {
 async function playAt(i) {
   const song = playlist.songs[i];
   if (!song || following) return;
+  // Used once: afterwards songs start from the beginning as usual.
+  const startSeconds = startAt?.index === i ? startAt.seconds : 0;
+  startAt = null;
   current = i;
   status('');
   render();
@@ -404,12 +411,13 @@ async function playAt(i) {
     return status('Could not reach YouTube. Check your connection or content blocker.');
   }
   // The selection may have changed while the player was loading.
-  if (playlist.songs[current] === song) player.loadVideoById(song.id);
+  if (playlist.songs[current] === song) player.loadVideoById({ videoId: song.id, startSeconds });
 }
 
 function next(step) {
   const count = playlist.songs.length;
   if (!count) return;
+  if (current < 0 && startAt) return playAt(startAt.index);
   if ($('shuffle').checked && count > 1) {
     // Any song if nothing is selected, otherwise any song except the current one.
     let pick = Math.floor(Math.random() * (current < 0 ? count : count - 1));
@@ -425,15 +433,21 @@ const pageUrl = () => `${location.origin}${location.pathname}`;
 
 async function copyShareLink() {
   if (!playlist.songs.length) return status('Add a song first.');
-  const link = `${pageUrl()}#p=${encodePlaylist(playlist)}`;
+  let link = `${pageUrl()}#p=${encodePlaylist(playlist)}`;
+  // If a song is selected, the link opens at that song and the time reached.
+  const song = playlist.songs[current];
+  const seconds = song && player?.getVideoData?.()?.video_id === song.id
+    ? Math.floor(player.getCurrentTime()) : 0;
+  if (song) link += `&s=${current}&t=${seconds}`;
+  const opens = song ? ` It opens at “${song.title}”, ${formatTime(seconds)}.` : '';
   $('share-link').value = link;
   $('share-link').hidden = false;
   try {
     await navigator.clipboard.writeText(link);
-    status('Link copied. Anyone who opens it can play your songs.');
+    status(`Link copied. Anyone who opens it can play your songs.${opens}`);
   } catch {
     $('share-link').select();
-    status('Copy the link below.');
+    status(`Copy the link below.${opens}`);
   }
 }
 
@@ -687,6 +701,7 @@ async function start() {
       ? decodePlaylist(shared)
       : await loadUserPage(username.toLowerCase());
     playlist = loaded ?? { name: 'Page not found', songs: [] };
+    if (shared !== null) startAt = parseStart(hash, playlist.songs.length);
     if (!loaded) {
       status(shared !== null ? 'This share link is damaged or incomplete.' : 'No page has that name.');
     }

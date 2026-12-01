@@ -26,6 +26,9 @@ To publish a permanent page, enter a page name (lowercase letters, numbers, hyph
 press **Download page file**, and upload it into the `users` folder on GitHub
 (**Add file → Upload files**). [`users/demo.json`](users/demo.json) is an example, shown at `?u=demo`.
 
+A playlist link copied while a song is selected opens at that song and the time you had reached.
+That time is fixed when you copy it. To follow along as you keep listening, use a live session.
+
 ## YouTube playlists
 
 Paste a playlist link to copy its songs into your list (up to 200 in total). If you paste a

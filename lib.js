@@ -113,3 +113,17 @@ export function syncActions(local, host) {
   if (!host.playing && local.playing) actions.push('pause');
   return actions;
 }
+
+// ---------- Share links that open partway through ----------
+
+/** Reads the song number and time from a share link. Returns null if absent or invalid. */
+export function parseStart(params, songCount) {
+  const song = params.get('s');
+  const time = params.get('t');
+  if (!/^\d{1,3}$/.test(song ?? '') || !/^\d{1,6}$/.test(time ?? '')) return null;
+  const index = Number(song);
+  return index < songCount ? { index, seconds: Number(time) } : null;
+}
+
+export const formatTime = (seconds) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;

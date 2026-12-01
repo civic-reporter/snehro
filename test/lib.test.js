@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, isUsername, normalizePlaylist, encodePlaylist,
-  decodePlaylist, normalizeState, syncActions,
+  decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
 } from '../lib.js';
 
 const ID = 'dQw4w9WgXcQ';
@@ -96,4 +96,13 @@ test('listeners follow the host', () => {
   assert.deepEqual(syncActions(local, { ...host, playing: false }), ['pause']);
   assert.deepEqual(syncActions({ ...local, position: 0, playing: false, buffering: true }, host), []);
   assert.deepEqual(syncActions(local, { videoId: null }), ['stop']);
+});
+
+test('share links can open partway through a song', () => {
+  const read = (text) => parseStart(new URLSearchParams(text), 3);
+  assert.deepEqual(read('s=2&t=95'), { index: 2, seconds: 95 });
+  for (const bad of ['', 's=1', 't=5', 's=3&t=5', 's=-1&t=5', 's=1&t=-5', 's=1&t=abc', 's=1.5&t=5']) {
+    assert.equal(read(bad), null, bad);
+  }
+  assert.equal(formatTime(95), '1:35');
 });
