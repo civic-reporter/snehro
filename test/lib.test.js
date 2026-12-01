@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  MAX_SONGS, parseVideoId, isUsername, normalizePlaylist, encodePlaylist, decodePlaylist,
+  MAX_SONGS, parseVideoId, parsePlaylistId, isUsername, normalizePlaylist, encodePlaylist,
+  decodePlaylist, normalizeState, syncActions,
 } from '../lib.js';
 
 const ID = 'dQw4w9WgXcQ';
@@ -59,4 +60,40 @@ test('every published page is valid', () => {
     const data = JSON.parse(readFileSync(new URL(file, folder)));
     assert.deepEqual(normalizePlaylist(data), data, `invalid content: ${file}`);
   }
+});
+
+test('reads playlist IDs only from YouTube links', () => {
+  const list = 'PLabcdefghij1234567890';
+  assert.equal(parsePlaylistId(`https://www.youtube.com/playlist?list=${list}`), list);
+  assert.equal(parsePlaylistId(`https://youtube.com/watch?v=${ID}&list=${list}`), list);
+  for (const bad of ['', ID, `https://evil.com/playlist?list=${list}`,
+    'https://youtube.com/playlist?list=WL', `https://youtu.be/${ID}`]) {
+    assert.equal(parsePlaylistId(bad), null, bad);
+  }
+});
+
+test('bad live updates are rejected', () => {
+  const good = { type: 'state', videoId: ID, index: 0, position: 3.5, playing: true };
+  assert.deepEqual(normalizeState(good), { videoId: ID, index: 0, position: 3.5, playing: true });
+  for (const change of [{ type: 'x' }, { videoId: 'nope' }, { index: 1.5 }, { position: -1 },
+    { position: NaN }, { position: '3' }]) {
+    assert.equal(normalizeState({ ...good, ...change }), null, JSON.stringify(change));
+  }
+  assert.equal(normalizeState(null), null);
+});
+
+test('listeners follow the host', () => {
+  const host = { videoId: ID, position: 60, playing: true };
+  const local = { videoId: ID, position: 60.4, playing: true, paused: false, buffering: false };
+  const cued = { ...local, position: 0, playing: false };
+  assert.deepEqual(syncActions(local, host), []);
+  assert.deepEqual(syncActions({ ...local, videoId: null }, host), ['load']);
+  assert.deepEqual(syncActions({ ...local, position: 40 }, host), ['seek']);
+  assert.deepEqual(syncActions({ ...local, playing: false, paused: true }, host), ['play']);
+  // The host skipped while paused, then the new song started.
+  assert.deepEqual(syncActions(cued, host), ['play']);
+  assert.deepEqual(syncActions(cued, { ...host, playing: false }), []);
+  assert.deepEqual(syncActions(local, { ...host, playing: false }), ['pause']);
+  assert.deepEqual(syncActions({ ...local, position: 0, playing: false, buffering: true }, host), []);
+  assert.deepEqual(syncActions(local, { videoId: null }), ['stop']);
 });

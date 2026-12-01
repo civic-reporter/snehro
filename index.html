@@ -8,48 +8,126 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <header>
-      <p class="brand">♪ Snehro</p>
-      <a id="home" href="./" hidden>My page</a>
-    </header>
-    <h1 id="heading">Loading…</h1>
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path class="solid" d="M7 4.5v15l13-7.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path class="solid" d="M6 5h4v14H6zm8 0h4v14h-4z"/></symbol>
+    <symbol id="i-previous" viewBox="0 0 24 24"><path class="solid" d="M19 5v14L8 12zM5 5h2.5v14H5z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path class="solid" d="M5 5v14l11-7zm11.500 0H19v14h-2.500z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+    <symbol id="i-mini" viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><path class="solid" d="M12 12h7v5h-7z"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  </svg>
 
-    <section id="editor" hidden>
-      <label for="name">Page title (what listeners see)</label>
-      <input id="name" maxlength="150" autocomplete="off">
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="logo"><svg class="icon"><use href="#i-note"/></svg></span>
+      Snehro
+    </a>
+    <a id="home" class="pill" href="./" hidden>Make your own page</a>
+  </header>
+
+  <main>
+    <div class="hero">
+      <p id="eyebrow" class="eyebrow">Playlist</p>
+      <h1 id="heading">Loading…</h1>
+      <p id="count" class="muted"></p>
+    </div>
+
+    <section id="editor" class="card" hidden>
       <form id="add-form">
-        <label for="url">YouTube link</label>
-        <input id="url" required placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
-        <label for="title">Song title (optional)</label>
-        <input id="title" maxlength="150" placeholder="Filled in from YouTube if left empty" autocomplete="off">
-        <button type="submit" class="primary">Add song</button>
+        <label class="field grow">
+          <span>YouTube video or playlist link</span>
+          <input id="url" required placeholder="Paste a video or playlist link" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Song title (optional)</span>
+          <input id="title" maxlength="150" placeholder="Filled in from YouTube" autocomplete="off">
+        </label>
+        <button type="submit" class="button primary">Add</button>
       </form>
+      <button type="button" id="add-playlist" class="button" hidden>Also add the whole playlist from that link</button>
+      <label class="field">
+        <span>Page title (what listeners see)</span>
+        <input id="name" maxlength="150" autocomplete="off">
+      </label>
+    </section>
+
+    <section id="together" class="card live" hidden>
+      <div class="live-text">
+        <h2><span class="dot"></span> <span id="live-heading">Listen together</span></h2>
+        <p id="live-info" class="muted"></p>
+      </div>
+      <button type="button" id="live-button" class="button primary"></button>
+      <input id="live-link" readonly aria-label="Live session link" hidden>
     </section>
 
     <p id="status" role="status"></p>
 
-    <div id="player-box" hidden><div id="player"></div></div>
+    <div class="layout">
+      <section class="stage" aria-label="Player">
+        <div class="screen">
+          <button type="button" id="poster" aria-label="Play all songs">
+            <img id="poster-image" alt="" hidden>
+            <span class="big-play"><svg class="icon"><use href="#i-play"/></svg></span>
+          </button>
+          <p id="docked-note" hidden>Playing in the small player</p>
+          <div id="idle" role="status" hidden><p>Not playing anything now</p></div>
+          <div id="player-box" hidden>
+            <div id="player"></div>
+            <button type="button" id="restore" class="button" hidden>Back to large player</button>
+          </div>
+        </div>
 
-    <div id="controls" class="row" hidden>
-      <button type="button" id="previous">⏮ Previous</button>
-      <button type="button" id="play-all" class="primary">▶ Play all</button>
-      <button type="button" id="next">Skip ⏭</button>
-      <label class="check"><input type="checkbox" id="shuffle"> Shuffle</label>
+        <div class="deck card">
+          <div class="now">
+            <p id="now-label" class="eyebrow">Ready</p>
+            <p id="now-title">Press play to start</p>
+          </div>
+          <div id="controls" class="controls">
+            <label class="round toggle" title="Shuffle">
+              <input type="checkbox" id="shuffle" aria-label="Shuffle">
+              <svg class="icon"><use href="#i-shuffle"/></svg>
+            </label>
+            <button type="button" id="previous" class="round" title="Previous" aria-label="Previous"><svg class="icon"><use href="#i-previous"/></svg></button>
+            <button type="button" id="toggle-play" class="round main" title="Play" aria-label="Play"><svg class="icon"><use id="play-icon" href="#i-play"/></svg></button>
+            <button type="button" id="next" class="round" title="Next" aria-label="Next"><svg class="icon"><use href="#i-next"/></svg></button>
+          </div>
+          <div id="view-modes" class="view-modes" hidden>
+            <button type="button" id="mini" class="button" aria-pressed="false"><svg class="icon"><use href="#i-mini"/></svg> Small player</button>
+            <button type="button" id="fullscreen" class="button"><svg class="icon"><use href="#i-full"/></svg> Full screen</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="queue card" aria-label="Songs">
+        <h2>Songs</h2>
+        <ol id="songs"></ol>
+        <p id="empty" class="muted">No songs yet. Paste a YouTube link above.</p>
+      </section>
     </div>
-
-    <ol id="songs"></ol>
-    <p id="empty">No songs yet. Paste a YouTube link above.</p>
 
     <section id="publish" hidden>
       <h2>Share your page</h2>
-      <p><strong>Quick link.</strong> Works right away. The songs are stored in the link itself, so send a new one after you change your list.</p>
-      <button type="button" id="share" class="primary">Copy share link</button>
-      <input id="share-link" readonly aria-label="Share link" hidden>
-      <p><strong>Permanent page.</strong> One address that stays the same. Download your page file, then add it to the <code>users</code> folder of this site's repository.</p>
-      <div class="row">
-        <input id="username" placeholder="page-name" maxlength="39" aria-label="Page name" autocomplete="off">
-        <button type="button" id="download">Download page file</button>
+      <div class="share-grid">
+        <div class="card">
+          <h3>Playlist link</h3>
+          <p class="muted">Listeners play your songs whenever they like. The songs are stored in the link itself, so send a new one after you change your list.</p>
+          <button type="button" id="share" class="button primary">Copy share link</button>
+          <input id="share-link" readonly aria-label="Share link" hidden>
+        </div>
+        <div class="card">
+          <h3>Permanent page</h3>
+          <p class="muted">One address that stays the same. Download your page file, then add it to the <code>users</code> folder of this site's repository.</p>
+          <div class="row">
+            <input id="username" placeholder="page-name" maxlength="39" aria-label="Page name" autocomplete="off">
+            <button type="button" id="download" class="button">Download page file</button>
+          </div>
+        </div>
       </div>
     </section>
 

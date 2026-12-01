@@ -1,6 +1,8 @@
 import {
-  MAX_SONGS, parseVideoId, isUsername, normalizePlaylist, encodePlaylist, decodePlaylist,
+  MAX_SONGS, parseVideoId, parsePlaylistId, isUsername, normalizePlaylist, encodePlaylist,
+  decodePlaylist, normalizeState, syncActions,
 } from './lib.js';
+import { isSessionId, hostSession, joinSession } from './live.js';
 
 const DRAFT_KEY = 'snehro.playlist';
 const $ = (id) => document.getElementById(id);
@@ -11,6 +13,16 @@ let current = -1;
 let player = null;
 let playerReady = null;
 let failures = 0;
+let apiReady = null;
+let pendingPlaylist = null;
+
+// Live sessions: at most one of these is set.
+let hosting = null;
+let following = null;
+let sessionId = null; // set when this page was opened from a live link
+let hostState = null;
+let hostGone = false; // the session ended or could not be reached
+let heartbeat = null;
 
 // ---------- Draft storage (the owner's browser only) ----------
 
@@ -37,17 +49,96 @@ function status(message) {
   $('status').textContent = message;
 }
 
-function button(label, title, onClick) {
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.classList.add('icon');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function button(iconName, title, onClick) {
   const el = document.createElement('button');
   el.type = 'button';
-  el.textContent = label;
+  if (iconName) {
+    el.className = 'tool';
+    el.append(icon(iconName));
+  }
   el.title = title;
   el.setAttribute('aria-label', title);
   el.addEventListener('click', onClick);
   return el;
 }
 
+/** Keeps the poster, "now playing" text and view buttons in step with the selection. */
+function renderStage() {
+  const song = playlist.songs[current];
+  const cover = song ?? playlist.songs[0];
+  const image = $('poster-image');
+  image.hidden = !cover;
+  if (cover) image.src = `https://i.ytimg.com/vi/${cover.id}/hqdefault.jpg`;
+  $('poster').disabled = !cover;
+  $('poster').hidden = Boolean(song);
+  $('player-box').hidden = !song;
+  $('view-modes').hidden = !song;
+  $('now-label').textContent = song ? `Track ${current + 1} of ${playlist.songs.length}` : 'Ready';
+  $('now-title').textContent = song?.title ?? (cover ? 'Press play to start' : 'Nothing to play yet');
+  for (const id of ['previous', 'toggle-play', 'next', 'shuffle']) $(id).disabled = !cover;
+
+  // Listeners: say so when the connected host is silent, or has gone.
+  const idle = Boolean(sessionId)
+    && (following ? Boolean(hostState) && !(hostState.videoId && hostState.playing) : hostGone);
+  $('idle').hidden = !idle;
+  if (idle) {
+    $('now-label').textContent = following ? 'Live' : 'Offline';
+    $('now-title').textContent = 'Not playing anything now';
+  }
+}
+
+function setPlaying(playing) {
+  document.body.classList.toggle('is-playing', playing);
+  $('play-icon').setAttribute('href', playing ? '#i-pause' : '#i-play');
+  const label = playing ? 'Pause' : 'Play';
+  $('toggle-play').title = label;
+  $('toggle-play').setAttribute('aria-label', label);
+}
+
+// ---------- View sizes ----------
+
+/** Docks the video in a corner so it stays in view while you scroll. */
+function setMini(on) {
+  $('player-box').classList.toggle('mini', on);
+  document.body.classList.toggle('docked', on);
+  $('mini').setAttribute('aria-pressed', String(on));
+  $('restore').hidden = !on;
+  $('docked-note').hidden = !on;
+}
+
+function goFullScreen() {
+  const frame = player?.getIframe?.();
+  if (!frame?.requestFullscreen) {
+    return status('Use the full screen button inside the video.');
+  }
+  frame.requestFullscreen().catch(() => status('Use the full screen button inside the video.'));
+}
+
+function togglePlay() {
+  if (following) return;
+  if (current < 0) return next(1);
+  // The player may still be loading, or may have failed to load; try the song again.
+  if (!player?.getPlayerState) return playAt(current);
+  const state = player.getPlayerState();
+  const { PLAYING, BUFFERING } = window.YT.PlayerState;
+  if (state === PLAYING || state === BUFFERING) player.pauseVideo();
+  else player.playVideo();
+}
+
 function render() {
+  $('eyebrow').textContent = sessionId ? 'Live session' : editing ? 'Your studio' : 'Shared playlist';
+  const total = playlist.songs.length;
+  $('count').textContent = `${total} ${total === 1 ? 'song' : 'songs'}`;
   $('heading').textContent = editing ? 'My page' : playlist.name;
   document.title = `${editing ? 'My page' : playlist.name} · Snehro`;
   const list = $('songs');
@@ -56,39 +147,72 @@ function render() {
     const item = document.createElement('li');
     if (i === current) item.className = 'playing';
 
-    const play = button('', `Play ${song.title}`, () => playAt(i));
+    const play = button(null, `Play ${song.title}`, () => playAt(i));
     play.className = 'song';
+    const frame = document.createElement('span');
+    frame.className = 'thumb';
     const thumb = document.createElement('img');
     thumb.src = `https://i.ytimg.com/vi/${song.id}/default.jpg`;
     thumb.alt = '';
     thumb.loading = 'lazy';
+    const bars = document.createElement('span');
+    bars.className = 'bars';
+    bars.append(...[0, 1, 2].map(() => document.createElement('i')));
+    frame.append(thumb, bars);
     const title = document.createElement('span');
+    title.className = 'song-title';
     title.textContent = song.title;
-    play.append(thumb, title);
+    play.append(frame, title);
     item.append(play);
 
     if (editing) {
-      const up = button('↑', `Move ${song.title} up`, () => move(i, -1));
-      const down = button('↓', `Move ${song.title} down`, () => move(i, 1));
+      const up = button('up', `Move ${song.title} up`, () => move(i, -1));
+      const down = button('down', `Move ${song.title} down`, () => move(i, 1));
       up.disabled = i === 0;
       down.disabled = i === playlist.songs.length - 1;
       item.append(
         up,
         down,
-        button('✎', `Rename ${song.title}`, () => rename(i)),
-        button('✕', `Remove ${song.title}`, () => remove(i)),
+        button('edit', `Rename ${song.title}`, () => rename(i)),
+        button('remove', `Remove ${song.title}`, () => remove(i)),
       );
     }
     list.append(item);
   });
-  $('empty').hidden = playlist.songs.length > 0;
-  $('controls').hidden = playlist.songs.length === 0;
+  $('empty').hidden = total > 0;
+  renderStage();
 }
 
 function changed() {
   saveDraft();
   $('share-link').hidden = true;
   render();
+  hosting?.send(listMessage());
+  broadcast();
+}
+
+function stopPlayback() {
+  current = -1;
+  player?.stopVideo?.();
+  setPlaying(false);
+  setMini(false);
+}
+
+/** Moves on after a song. A live session stops after the last one instead of repeating. */
+function advance() {
+  if (hosting && !$('shuffle').checked && current === playlist.songs.length - 1) {
+    stopPlayback();
+    render();
+    broadcast();
+    status('You reached the end of your list. Add a song and it will start playing.');
+  } else {
+    next(1);
+  }
+}
+
+/** While live with nothing selected, a newly added song starts straight away. */
+function playIfLiveAndIdle(index) {
+  if (hosting && current < 0) playAt(index);
 }
 
 function move(i, step) {
@@ -108,13 +232,9 @@ function rename(i) {
 
 function remove(i) {
   playlist.songs.splice(i, 1);
-  if (i === current) {
-    current = -1;
-    player?.stopVideo?.();
-    $('player-box').hidden = true;
-  } else if (i < current) {
-    current -= 1;
-  }
+  const wasCurrent = i === current;
+  if (i < current) current -= 1;
+  if (wasCurrent) stopPlayback();
   changed();
 }
 
@@ -131,63 +251,153 @@ async function fetchTitle(id) {
 
 async function addSong(event) {
   event.preventDefault();
-  const id = parseVideoId($('url').value);
-  if (!id) return status('That does not look like a YouTube video link.');
-  if (playlist.songs.length >= MAX_SONGS) return status(`A list can hold ${MAX_SONGS} songs.`);
+  const link = $('url').value;
+  const id = parseVideoId(link);
+  const listId = parsePlaylistId(link);
+  if (!id && !listId) return status('That does not look like a YouTube video or playlist link.');
+  $('add-playlist').hidden = true;
   const typed = $('title').value.trim();
   $('add-form').reset();
+  if (!id) return importPlaylist(listId);
+
+  if (playlist.songs.length >= MAX_SONGS) return status(`A list can hold ${MAX_SONGS} songs.`);
   status('Adding…');
   const title = typed || (await fetchTitle(id));
   if (playlist.songs.length >= MAX_SONGS) return status(`A list can hold ${MAX_SONGS} songs.`);
   playlist.songs.push({ id, title: (title || `Video ${id}`).slice(0, 150) });
   changed();
-  status(title ? `Added “${title}”.` : 'Added. The title could not be loaded; use ✎ to name it.');
+  status(title ? `Added “${title}”.` : 'Added. The title could not be loaded; use the pencil button to name it.');
+  // A video opened from inside a playlist: add just the video unless asked for more.
+  pendingPlaylist = listId;
+  $('add-playlist').hidden = !listId;
+  playIfLiveAndIdle(playlist.songs.length - 1);
+}
+
+/** Reads a playlist's video IDs with a temporary off-screen player (no API key needed). */
+async function readPlaylist(listId) {
+  await loadApi();
+  const holder = document.createElement('div');
+  holder.className = 'offscreen';
+  const target = document.createElement('div');
+  holder.append(target);
+  document.body.append(holder);
+  let reader;
+  try {
+    return await new Promise((resolve) => {
+      let poll;
+      const finish = (ids) => {
+        clearInterval(poll);
+        clearTimeout(timer);
+        resolve(ids);
+      };
+      const timer = setTimeout(() => finish([]), 15000);
+      reader = new window.YT.Player(target, {
+        width: 200,
+        height: 200,
+        events: {
+          onReady: () => {
+            reader.cuePlaylist({ listType: 'playlist', list: listId });
+            poll = setInterval(() => {
+              const ids = reader.getPlaylist();
+              if (ids?.length) finish(ids);
+            }, 300);
+          },
+        },
+      });
+    });
+  } finally {
+    reader?.destroy();
+    holder.remove();
+  }
+}
+
+async function importPlaylist(listId) {
+  status('Reading the playlist…');
+  let ids;
+  try {
+    ids = await readPlaylist(listId);
+  } catch {
+    return status('Could not reach YouTube. Check your connection or content blocker.');
+  }
+  if (!ids.length) {
+    return status('That playlist could not be read. It must be public or unlisted and allow playing on other sites.');
+  }
+  const have = new Set(playlist.songs.map((song) => song.id));
+  const fresh = [...new Set(ids)].filter((id) => !have.has(id));
+  const wanted = fresh.slice(0, MAX_SONGS - playlist.songs.length);
+  const songs = [];
+  // A few at a time, to go easy on YouTube.
+  for (let i = 0; i < wanted.length; i += 6) {
+    status(`Adding songs… ${i} of ${wanted.length}`);
+    const batch = wanted.slice(i, i + 6);
+    const titles = await Promise.all(batch.map(fetchTitle));
+    batch.forEach((id, j) => songs.push({ id, title: (titles[j] || `Video ${id}`).slice(0, 150) }));
+  }
+  // The list may have grown while titles were loading.
+  const added = songs.slice(0, MAX_SONGS - playlist.songs.length);
+  const firstNew = playlist.songs.length;
+  playlist.songs.push(...added);
+  changed();
+  if (added.length) playIfLiveAndIdle(firstNew);
+  if (!fresh.length) return status('Those songs are already in your list.');
+  const left = fresh.length - added.length;
+  status(`Added ${added.length} ${added.length === 1 ? 'song' : 'songs'} from the playlist.${
+    left ? ` ${left} did not fit: a list can hold ${MAX_SONGS}.` : ''}`);
 }
 
 // ---------- Player (YouTube IFrame API) ----------
 
-function loadPlayer() {
-  playerReady ??= new Promise((resolve, reject) => {
-    window.onYouTubeIframeAPIReady = () => {
-      player = new window.YT.Player('player', {
-        width: '100%',
-        height: '100%',
-        playerVars: { playsinline: 1, rel: 0 },
-        events: {
-          onReady: () => resolve(player),
-          onStateChange: ({ data }) => {
-            if (data === window.YT.PlayerState.PLAYING) failures = 0;
-            if (data === window.YT.PlayerState.ENDED) next(1);
-          },
-          // Removed videos, or ones whose owner disabled embedding.
-          onError: () => {
-            failures += 1;
-            const name = playlist.songs[current]?.title ?? 'That video';
-            status(`“${name}” can't be played here.`);
-            if (failures < playlist.songs.length) next(1);
-          },
-        },
-      });
-    };
+function loadApi() {
+  apiReady ??= new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => resolve();
     const script = document.createElement('script');
     script.src = 'https://www.youtube.com/iframe_api';
     script.onerror = () => {
-      playerReady = null;
+      apiReady = null;
       script.remove();
       reject(new Error('YouTube unavailable'));
     };
     document.head.append(script);
+  });
+  return apiReady;
+}
+
+async function loadPlayer() {
+  await loadApi();
+  playerReady ??= new Promise((resolve) => {
+    player = new window.YT.Player('player', {
+      width: '100%',
+      height: '100%',
+      playerVars: { playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => resolve(player),
+        onStateChange: ({ data }) => {
+          setPlaying(data === window.YT.PlayerState.PLAYING);
+          if (data === window.YT.PlayerState.PLAYING) failures = 0;
+          // A listener waits for the host to choose the next song.
+          if (data === window.YT.PlayerState.ENDED && !following) advance();
+          broadcast();
+        },
+        // Removed videos, or ones whose owner disabled embedding.
+        onError: () => {
+          failures += 1;
+          const name = playlist.songs[current]?.title ?? 'That video';
+          status(`“${name}” can't be played here.`);
+          if (!following && failures < playlist.songs.length) advance();
+        },
+      },
+    });
   });
   return playerReady;
 }
 
 async function playAt(i) {
   const song = playlist.songs[i];
-  if (!song) return;
+  if (!song || following) return;
   current = i;
   status('');
-  $('player-box').hidden = false;
   render();
+  broadcast();
   try {
     await loadPlayer();
   } catch {
@@ -242,6 +452,207 @@ function downloadPageFile() {
   status(`Put ${username}.json in the users folder of the repository. Your page will be ${pageUrl()}?u=${username}`);
 }
 
+// ---------- Live sessions ----------
+
+const listMessage = () => ({ type: 'list', playlist });
+
+function stateMessage() {
+  const song = playlist.songs[current];
+  const state = player?.getPlayerState?.();
+  const PLAYER = window.YT?.PlayerState;
+  return {
+    type: 'state',
+    videoId: song?.id ?? null,
+    index: song ? current : -1,
+    // Until the new video has loaded, the player still reports the old one's time.
+    position: song && player?.getVideoData?.()?.video_id === song.id ? player.getCurrentTime() : 0,
+    playing: Boolean(PLAYER) && (state === PLAYER.PLAYING || state === PLAYER.BUFFERING),
+  };
+}
+
+function broadcast() {
+  hosting?.send(stateMessage());
+}
+
+function showLive({ on, heading, info, action }) {
+  $('together').hidden = false;
+  $('together').classList.toggle('on', on);
+  $('live-heading').textContent = heading;
+  $('live-info').textContent = info;
+  $('live-button').textContent = action;
+}
+
+function showHostIdle() {
+  $('live-link').hidden = true;
+  showLive({
+    on: false,
+    heading: 'Listen together',
+    info: 'Start a live session and send the link. Others hear the same song at the same point, and follow when you pause or skip.',
+    action: 'Start live session',
+  });
+}
+
+function showHosting(count) {
+  showLive({
+    on: true,
+    heading: 'You are live',
+    info: `${count} ${count === 1 ? 'person is' : 'people are'} listening. Keep this page open. When nothing is playing, a song you add starts at once.`,
+    action: 'End session',
+  });
+}
+
+async function startHosting() {
+  showLive({ on: false, heading: 'Listen together', info: 'Starting…', action: 'Start live session' });
+  $('live-button').disabled = true;
+  try {
+    hosting = await hostSession({
+      welcome: () => [listMessage(), stateMessage()],
+      onCount: (count) => hosting && showHosting(count),
+    });
+  } catch {
+    showHostIdle();
+    return status('Could not start a live session. Check your connection or content blocker.');
+  } finally {
+    $('live-button').disabled = false;
+  }
+  // The regular update also picks up seeking, which raises no event of its own.
+  heartbeat = setInterval(broadcast, 2000);
+  showHosting(0);
+  const link = `${pageUrl()}#live=${hosting.id}`;
+  $('live-link').value = link;
+  $('live-link').hidden = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    status('Live link copied. Send it to your listeners.');
+  } catch {
+    $('live-link').select();
+    status('Copy the live link and send it to your listeners.');
+  }
+}
+
+function stopHosting() {
+  clearInterval(heartbeat);
+  hosting.stop();
+  hosting = null;
+  showHostIdle();
+  status('Live session ended.');
+}
+
+async function applyHostState() {
+  const host = hostState;
+  if (!following || !host) return;
+  if (!host.videoId) {
+    if (current >= 0) {
+      current = -1;
+      player?.stopVideo?.();
+      setPlaying(false);
+      setMini(false);
+      render();
+    }
+    return;
+  }
+  if (playlist.songs[host.index]?.id !== host.videoId) return;
+  if (current !== host.index) {
+    current = host.index;
+    render();
+  }
+  try {
+    await loadPlayer();
+  } catch {
+    return status('Could not reach YouTube. Check your connection or content blocker.');
+  }
+  // A newer update, or leaving, replaces this one.
+  if (!following || host !== hostState) return;
+
+  const { PLAYING, PAUSED, BUFFERING } = window.YT.PlayerState;
+  const state = player.getPlayerState();
+  const actions = syncActions({
+    videoId: player.getVideoData?.()?.video_id || null,
+    position: player.getCurrentTime?.() ?? 0,
+    playing: state === PLAYING,
+    paused: state === PAUSED,
+    buffering: state === BUFFERING,
+  }, host);
+  for (const action of actions) {
+    if (action === 'load') {
+      const video = { videoId: host.videoId, startSeconds: host.position };
+      if (host.playing) player.loadVideoById(video);
+      else player.cueVideoById(video);
+    } else if (action === 'seek') player.seekTo(host.position, true);
+    else if (action === 'play') player.playVideo();
+    else if (action === 'pause') player.pauseVideo();
+  }
+}
+
+function onHostMessage(message) {
+  if (!following) return;
+  if (message?.type === 'list') {
+    const playingId = playlist.songs[current]?.id;
+    playlist = normalizePlaylist(message.playlist);
+    current = playlist.songs.findIndex((song) => song.id === playingId);
+    $('empty').textContent = 'The host has no songs yet.';
+    render();
+    showLive({
+      on: true,
+      heading: 'Listening live',
+      info: 'You hear what the host plays. If the video does not start by itself, tap it once.',
+      action: 'Leave',
+    });
+  } else if (message?.type === 'end') {
+    stopFollowing('The host ended the session.', true);
+  } else {
+    const state = normalizeState(message);
+    if (!state) return;
+    hostState = state;
+    renderStage();
+    applyHostState();
+  }
+}
+
+function showJoin(info) {
+  showLive({ on: false, heading: 'Join the live session', info, action: 'Join and listen' });
+}
+
+function stopFollowing(reason, gone = false) {
+  following?.leave?.();
+  following = null;
+  hostState = null;
+  hostGone = gone;
+  document.body.classList.remove('following');
+  player?.pauseVideo?.();
+  renderStage();
+  showJoin(reason);
+}
+
+async function follow() {
+  // Set straight away so that messages arriving during the join are accepted.
+  const attempt = {};
+  following = attempt;
+  hostGone = false;
+  renderStage();
+  document.body.classList.add('following');
+  showLive({ on: false, heading: 'Joining…', info: 'Connecting to the host.', action: 'Leave' });
+  // Load YouTube now, while the click still counts as permission to play.
+  loadPlayer().catch(() => {});
+  const lost = 'The connection to the host closed. The session may have ended.';
+  try {
+    const session = await joinSession(sessionId, {
+      onMessage: (message) => following && onHostMessage(message),
+      onClose: () => following && stopFollowing(lost, true),
+    });
+    // The listener may have pressed Leave while this was connecting.
+    if (following !== attempt) return session.leave();
+    attempt.leave = () => session.leave();
+  } catch {
+    if (following === attempt) stopFollowing('Could not connect. The host may be offline.', true);
+  }
+}
+
+function onLiveButton() {
+  if (sessionId) return following ? stopFollowing('You left the session.') : follow();
+  return hosting ? stopHosting() : startHosting();
+}
+
 // ---------- Which page are we showing? ----------
 
 async function loadUserPage(username) {
@@ -257,10 +668,18 @@ async function loadUserPage(username) {
 
 async function start() {
   const username = new URLSearchParams(location.search).get('u');
-  const shared = new URLSearchParams(location.hash.slice(1)).get('p');
-  editing = username === null && shared === null;
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const shared = hash.get('p');
+  const live = hash.get('live');
+  sessionId = live !== null && isSessionId(live) ? live : null;
+  editing = username === null && shared === null && live === null;
 
-  if (editing) {
+  if (live !== null) {
+    playlist = { name: 'Live session', songs: [] };
+    $('empty').textContent = 'The songs appear when you join.';
+    if (sessionId) showJoin('Press join to hear what the host is playing.');
+    else status('This live link is damaged or incomplete.');
+  } else if (editing) {
     playlist = loadDraft();
     $('name').value = playlist.name;
   } else {
@@ -277,6 +696,7 @@ async function start() {
   $('editor').hidden = !editing;
   $('publish').hidden = !editing;
   $('home').hidden = editing;
+  if (editing) showHostIdle();
   render();
 }
 
@@ -285,11 +705,20 @@ $('name').addEventListener('input', () => {
   playlist.name = $('name').value.slice(0, 150) || 'My songs';
   saveDraft();
   $('share-link').hidden = true;
+  hosting?.send(listMessage());
 });
-$('play-all').addEventListener('click', () => {
-  current = -1;
-  next(1);
+$('add-playlist').addEventListener('click', () => {
+  $('add-playlist').hidden = true;
+  importPlaylist(pendingPlaylist);
 });
+$('live-button').addEventListener('click', onLiveButton);
+$('poster').addEventListener('click', () => next(1));
+$('toggle-play').addEventListener('click', togglePlay);
+$('mini').addEventListener('click', () => setMini(!$('player-box').classList.contains('mini')));
+$('restore').addEventListener('click', () => setMini(false));
+$('fullscreen').addEventListener('click', goFullScreen);
+// iPhone Safari cannot do this; YouTube's own button still works there.
+$('fullscreen').hidden = !document.fullscreenEnabled;
 $('previous').addEventListener('click', () => next(-1));
 $('next').addEventListener('click', () => next(1));
 $('share').addEventListener('click', copyShareLink);

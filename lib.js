@@ -3,19 +3,35 @@
 export const MAX_SONGS = 200;
 const MAX_TEXT = 150;
 const ID = /^[A-Za-z0-9_-]{11}$/;
+const PLAYLIST_ID = /^[A-Za-z0-9_-]{10,80}$/;
 const USERNAME = /^[a-z0-9][a-z0-9-]{0,38}$/;
+
+function parseUrl(text) {
+  try {
+    const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    return { url, host: url.hostname.replace(/^(www|m|music)\./, '') };
+  } catch {
+    return null;
+  }
+}
+
+const YOUTUBE_HOSTS = ['youtube.com', 'youtube-nocookie.com', 'youtu.be'];
+
+/** Returns the playlist ID from a YouTube link that has one, else null. */
+export function parsePlaylistId(input) {
+  const parsed = parseUrl(String(input ?? '').trim());
+  if (!parsed || !YOUTUBE_HOSTS.includes(parsed.host)) return null;
+  const list = parsed.url.searchParams.get('list');
+  return list && PLAYLIST_ID.test(list) ? list : null;
+}
 
 /** Returns the 11-character video ID from a YouTube link or bare ID, else null. */
 export function parseVideoId(input) {
   const text = String(input ?? '').trim();
   if (ID.test(text)) return text;
-  let url;
-  try {
-    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-  } catch {
-    return null;
-  }
-  const host = url.hostname.replace(/^(www|m|music)\./, '');
+  const parsed = parseUrl(text);
+  if (!parsed) return null;
+  const { url, host } = parsed;
   let id = null;
   if (host === 'youtu.be') {
     id = url.pathname.split('/')[1];
@@ -62,4 +78,38 @@ export function decodePlaylist(text) {
   } catch {
     return null;
   }
+}
+
+// ---------- Live sessions ----------
+
+/** Listeners further than this many seconds from the host are moved. */
+export const MAX_DRIFT = 1.5;
+
+/** Validates a playback update received from a live host. Returns null if unusable. */
+export function normalizeState(data) {
+  if (data?.type !== 'state') return null;
+  const { videoId, index, position, playing } = data;
+  if (videoId === null) return { videoId: null, index: -1, position: 0, playing: false };
+  if (typeof videoId !== 'string' || !ID.test(videoId)) return null;
+  if (!Number.isInteger(index) || !Number.isFinite(position) || position < 0) return null;
+  return { videoId, index, position, playing: playing === true };
+}
+
+/**
+ * What a listener should do to match the host.
+ * `local` is { videoId, position, playing, paused, buffering }. A player that is
+ * none of the last three is stopped: only cued, not started, or ended.
+ */
+export function syncActions(local, host) {
+  if (!host.videoId) return local.videoId ? ['stop'] : [];
+  if (local.videoId !== host.videoId) return ['load'];
+  // Seeking while buffering would restart the buffering, over and over.
+  if (local.buffering) return host.playing ? [] : ['pause'];
+  const actions = [];
+  // A stopped player is started first; the next update then corrects its position.
+  const started = local.playing || local.paused;
+  if (started && Math.abs(local.position - host.position) > MAX_DRIFT) actions.push('seek');
+  if (host.playing && !local.playing) actions.push('play');
+  if (!host.playing && local.playing) actions.push('pause');
+  return actions;
 }
