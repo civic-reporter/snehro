@@ -32,8 +32,10 @@ They then hear the same song at about the same point, and follow when you play, 
 
 You can add songs one at a time while live. If nothing is playing, a song you add starts at once;
 otherwise it joins the end of the list. After the last song the session goes quiet instead of
-repeating (unless Shuffle is on). Listeners see **Not playing anything now** whenever you are
-paused, have nothing playing, or have ended the session.
+repeating (unless Shuffle is on). Whenever you are
+paused, have nothing playing, or have ended the session, listeners see
+**Anna is not playing right now**, using the name you enter under **Your name**
+(or **The host** if you leave it empty). Enter it before you copy the live link.
 
 - Keep your page open: the session ends if you close or reload it, and the next one has a new link.
 - It uses [PeerJS](https://peerjs.com): its free public server introduces the browsers, which then
@@ -42,6 +44,9 @@ paused, have nothing playing, or have ended the session.
 - Because of WebRTC, people in a session may be able to learn each other's IP address.
   Share live links only with people you trust. Up to 20 listeners are accepted.
 - Ads and slow connections can put someone a little behind; they are moved back into step.
+- On a phone, playback pauses when the page is out of sight. When the listener returns, the page
+  catches up, reconnecting by itself if needed. The host's listener count can include
+  connections that have dropped, and these may count towards the limit of 20.
 
 ## Watching
 

@@ -1,10 +1,15 @@
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
+  cleanName, notPlayingMessage,
 } from './lib.js';
 import { isSessionId, hostSession, joinSession } from './live.js';
 
 const DRAFT_KEY = 'snehro.playlist';
+const NAME_KEY = 'snehro.name';
+// A live host sends an update every 2 seconds.
+const FRESH_MS = 4000; // older updates no longer say where the host is
+const SILENT_MS = 10000; // this long without one means the connection is dead
 const $ = (id) => document.getElementById(id);
 
 let playlist = normalizePlaylist(null);
@@ -22,7 +27,9 @@ let hosting = null;
 let following = null;
 let sessionId = null; // set when this page was opened from a live link
 let hostState = null;
+let hostName = ''; // yours when hosting, the host's when listening
 let hostGone = false; // the session ended or could not be reached
+let lastHeard = 0; // when a connected listener last got an update
 let heartbeat = null;
 
 // ---------- Draft storage (the owner's browser only) ----------
@@ -97,8 +104,9 @@ function renderStage() {
   $('idle').hidden = !idle;
   if (idle) {
     $('now-label').textContent = following ? 'Live' : 'Offline';
-    $('now-title').textContent = 'Not playing anything now';
+    $('now-title').textContent = notPlayingMessage(hostName);
   }
+  $('idle-text').textContent = notPlayingMessage(hostName);
 }
 
 function setPlaying(playing) {
@@ -456,7 +464,7 @@ async function copyShareLink() {
 
 // ---------- Live sessions ----------
 
-const listMessage = () => ({ type: 'list', playlist });
+const listMessage = () => ({ type: 'list', playlist, host: hostName });
 
 function stateMessage() {
   const song = playlist.songs[current];
@@ -471,6 +479,10 @@ function stateMessage() {
     playing: Boolean(PLAYER) && (state === PLAYER.PLAYING || state === PLAYER.BUFFERING),
   };
 }
+
+// The name goes in the link so it can be shown even when you are offline.
+const liveLink = () =>
+  `${pageUrl()}#live=${hosting.id}${hostName ? `&n=${encodeURIComponent(hostName)}` : ''}`;
 
 function broadcast() {
   hosting?.send(stateMessage());
@@ -520,7 +532,7 @@ async function startHosting() {
   // The regular update also picks up seeking, which raises no event of its own.
   heartbeat = setInterval(broadcast, 2000);
   showHosting(0);
-  const link = `${pageUrl()}#live=${hosting.id}`;
+  const link = liveLink();
   $('live-link').value = link;
   $('live-link').hidden = false;
   try {
@@ -542,7 +554,10 @@ function stopHosting() {
 
 async function applyHostState() {
   const host = hostState;
-  if (!following || !host) return;
+  // Never start or resume video while the page is out of sight: YouTube does not
+  // allow background playback. The listener catches up when the page is shown again.
+  if (!following || !host || document.hidden) return;
+  if (Date.now() - lastHeard > FRESH_MS) return;
   if (!host.videoId) {
     if (current >= 0) {
       current = -1;
@@ -563,8 +578,8 @@ async function applyHostState() {
   } catch {
     return status('Could not reach YouTube. Check your connection or content blocker.');
   }
-  // A newer update, or leaving, replaces this one.
-  if (!following || host !== hostState) return;
+  // A newer update, leaving, or hiding the page replaces this one.
+  if (!following || host !== hostState || document.hidden) return;
 
   const { PLAYING, PAUSED, BUFFERING } = window.YT.PlayerState;
   const state = player.getPlayerState();
@@ -588,9 +603,11 @@ async function applyHostState() {
 
 function onHostMessage(message) {
   if (!following) return;
+  lastHeard = Date.now();
   if (message?.type === 'list') {
     const playingId = playlist.songs[current]?.id;
     playlist = normalizePlaylist(message.playlist);
+    hostName = cleanName(message.host);
     current = playlist.songs.findIndex((song) => song.id === playingId);
     $('empty').textContent = 'The host has no songs yet.';
     render();
@@ -645,9 +662,23 @@ async function follow() {
     // The listener may have pressed Leave while this was connecting.
     if (following !== attempt) return session.leave();
     attempt.leave = () => session.leave();
+    attempt.connected = true;
+    lastHeard = Date.now();
   } catch {
     if (following === attempt) stopFollowing('Could not connect. The host may be offline.', true);
   }
+}
+
+/**
+ * A connection can die without saying so, for example after a phone has been in the
+ * background. If the host's updates stop, join again.
+ */
+function checkConnection() {
+  if (!following?.connected || document.hidden || Date.now() - lastHeard < SILENT_MS) return;
+  following.leave();
+  following = null;
+  hostState = null;
+  follow();
 }
 
 function onLiveButton() {
@@ -665,6 +696,7 @@ function start() {
   editing = shared === null && live === null;
 
   if (live !== null) {
+    hostName = cleanName(hash.get('n'));
     playlist = { name: 'Live session', songs: [] };
     $('empty').textContent = 'The songs appear when you join.';
     if (sessionId) showJoin('Press join to hear what the host is playing.');
@@ -672,6 +704,12 @@ function start() {
   } else if (editing) {
     playlist = loadDraft();
     $('name').value = playlist.name;
+    try {
+      hostName = cleanName(localStorage.getItem(NAME_KEY));
+    } catch {
+      // Storage is blocked: the name can still be typed for this visit.
+    }
+    $('host-name').value = hostName;
   } else {
     const loaded = decodePlaylist(shared);
     playlist = loaded ?? { name: 'Page not found', songs: [] };
@@ -694,6 +732,17 @@ $('name').addEventListener('input', () => {
   $('share-link').hidden = true;
   hosting?.send(listMessage());
 });
+$('host-name').addEventListener('input', () => {
+  hostName = cleanName($('host-name').value);
+  try {
+    localStorage.setItem(NAME_KEY, hostName);
+  } catch {
+    // Storage is blocked: the name lasts until the page is closed.
+  }
+  // The link on screen holds the old name; listeners already connected get the new one.
+  if (hosting) $('live-link').value = liveLink();
+  hosting?.send(listMessage());
+});
 $('add-playlist').addEventListener('click', () => {
   $('add-playlist').hidden = true;
   importPlaylist(pendingPlaylist);
@@ -709,6 +758,12 @@ $('fullscreen').hidden = !document.fullscreenEnabled;
 $('previous').addEventListener('click', () => next(-1));
 $('next').addEventListener('click', () => next(1));
 $('share').addEventListener('click', copyShareLink);
+// A listener coming back gets a few seconds for updates to resume before the
+// connection is judged dead. The next update brings the player into step.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) lastHeard = Math.max(lastHeard, Date.now() - SILENT_MS + FRESH_MS);
+});
+setInterval(checkConnection, 2000);
 // Opening a share link from the same tab only changes the hash.
 window.addEventListener('hashchange', () => location.reload());
 

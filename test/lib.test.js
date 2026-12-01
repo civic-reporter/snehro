@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
+  cleanName, notPlayingMessage,
 } from '../lib.js';
 
 const ID = 'dQw4w9WgXcQ';
@@ -90,4 +91,14 @@ test('share links can open partway through a song', () => {
     assert.equal(read(bad), null, bad);
   }
   assert.equal(formatTime(95), '1:35');
+});
+
+test('listeners are told who is not playing', () => {
+  assert.equal(notPlayingMessage(' Anna '), 'Anna is not playing right now');
+  for (const none of ['', '   ', undefined, null, 5, {}]) {
+    assert.equal(notPlayingMessage(none), 'The host is not playing right now');
+  }
+  const long = cleanName('🎵'.repeat(60));
+  assert.equal(Array.from(long).length, 40);
+  assert.doesNotThrow(() => encodeURIComponent(long));
 });

@@ -61,10 +61,16 @@
         <button type="submit" class="button primary">Add</button>
       </form>
       <button type="button" id="add-playlist" class="button" hidden>Also add the whole playlist from that link</button>
-      <label class="field list-name">
-        <span>List name (listeners see this)</span>
-        <input id="name" maxlength="150" autocomplete="off">
-      </label>
+      <div class="names">
+        <label class="field">
+          <span>Your name (listeners see this)</span>
+          <input id="host-name" maxlength="40" placeholder="For example, Anna" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>List name (listeners see this)</span>
+          <input id="name" maxlength="150" autocomplete="off">
+        </label>
+      </div>
     </section>
 
     <div class="sharing">
@@ -107,7 +113,7 @@
             <span class="big-play"><svg class="icon"><use href="#i-play"/></svg></span>
           </button>
           <p id="docked-note" hidden>Playing in the small player</p>
-          <div id="idle" role="status" hidden><p>Not playing anything now</p></div>
+          <div id="idle" role="status" hidden><p id="idle-text"></p></div>
           <div id="player-box" hidden>
             <div id="player"></div>
             <button type="button" id="restore" class="button" hidden>Back to large player</button>

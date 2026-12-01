@@ -106,7 +106,12 @@ export async function joinSession(id, { onMessage, onClose }) {
   connection.on('data', onMessage);
   connection.on('close', close);
   connection.on('error', close);
-  peer.on('error', close);
+  // Before connecting, any error means the join failed. Afterwards, errors such as
+  // losing the introduction server (common when a phone is in the background) leave
+  // the direct connection working, so it must not be closed because of them.
+  peer.on('error', () => {
+    if (!connection.open) close();
+  });
   return {
     leave() {
       closed = true;

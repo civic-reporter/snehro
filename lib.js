@@ -124,3 +124,14 @@ export function parseStart(params, songCount) {
 
 export const formatTime = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+// ---------- Host name ----------
+
+const MAX_NAME = 40;
+
+/** Tidies a host's name, which listeners receive from links and live messages. */
+export const cleanName = (value) =>
+  // Cut by whole characters, so that an emoji is never split in half.
+  (typeof value === 'string' ? Array.from(value.trim()).slice(0, MAX_NAME).join('').trim() : '');
+
+export const notPlayingMessage = (name) => `${cleanName(name) || 'The host'} is not playing right now`;
