@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Make a page of your YouTube songs and share it.">
+  <title>Snehro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">♪ Snehro</p>
+      <a id="home" href="./" hidden>My page</a>
+    </header>
+    <h1 id="heading">Loading…</h1>
+
+    <section id="editor" hidden>
+      <label for="name">Page title (what listeners see)</label>
+      <input id="name" maxlength="150" autocomplete="off">
+      <form id="add-form">
+        <label for="url">YouTube link</label>
+        <input id="url" required placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+        <label for="title">Song title (optional)</label>
+        <input id="title" maxlength="150" placeholder="Filled in from YouTube if left empty" autocomplete="off">
+        <button type="submit" class="primary">Add song</button>
+      </form>
+    </section>
+
+    <p id="status" role="status"></p>
+
+    <div id="player-box" hidden><div id="player"></div></div>
+
+    <div id="controls" class="row" hidden>
+      <button type="button" id="previous">⏮ Previous</button>
+      <button type="button" id="play-all" class="primary">▶ Play all</button>
+      <button type="button" id="next">Skip ⏭</button>
+      <label class="check"><input type="checkbox" id="shuffle"> Shuffle</label>
+    </div>
+
+    <ol id="songs"></ol>
+    <p id="empty">No songs yet. Paste a YouTube link above.</p>
+
+    <section id="publish" hidden>
+      <h2>Share your page</h2>
+      <p><strong>Quick link.</strong> Works right away. The songs are stored in the link itself, so send a new one after you change your list.</p>
+      <button type="button" id="share" class="primary">Copy share link</button>
+      <input id="share-link" readonly aria-label="Share link" hidden>
+      <p><strong>Permanent page.</strong> One address that stays the same. Download your page file, then add it to the <code>users</code> folder of this site's repository.</p>
+      <div class="row">
+        <input id="username" placeholder="page-name" maxlength="39" aria-label="Page name" autocomplete="off">
+        <button type="button" id="download">Download page file</button>
+      </div>
+    </section>
+
+    <noscript>This site needs JavaScript.</noscript>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --text: #1c1b1f;
+  --muted: #5f5c66;
+  --line: #d8d5de;
+  --accent: #6d3fd1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131217;
+    --card: #1e1c24;
+    --text: #eeecf2;
+    --muted: #aaa6b5;
+    --line: #393641;
+    --accent: #8b63e6;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+main { max-width: 680px; margin: 0 auto; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+.brand { font-weight: 700; color: var(--accent); }
+a { color: var(--accent); }
+h1 { margin: 8px 0 16px; overflow-wrap: anywhere; }
+h2 { font-size: 1.15rem; }
+
+label { display: block; margin: 10px 0 4px; font-size: 0.9rem; color: var(--muted); }
+
+input:not([type="checkbox"]), button {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+input:not([type="checkbox"]) { width: 100%; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.35; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+#add-form button { margin-top: 12px; }
+
+#status { min-height: 1.5em; color: var(--muted); overflow-wrap: anywhere; }
+
+/* YouTube requires the player to stay visible and at least 200px tall. */
+#player-box { aspect-ratio: 16 / 9; min-height: 200px; background: #000; margin-bottom: 12px; }
+#player-box iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row input:not([type="checkbox"]) { flex: 1 1 180px; width: auto; }
+.check { margin: 0; }
+
+#songs { list-style: none; padding: 0; }
+
+#songs li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  padding: 6px;
+}
+
+#songs li.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+#songs li button { border: 0; padding: 6px 8px; }
+
+#songs li .song {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 0;
+}
+
+.song img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; }
+.song span { overflow-wrap: anywhere; }
+
+#publish { border-top: 1px solid var(--line); margin-top: 24px; }
+#share-link { margin-top: 8px; }
+
+@media (max-width: 480px) {
+  #songs li { flex-wrap: wrap; justify-content: flex-end; }
+  #songs li .song { flex-basis: 100%; }
+}
