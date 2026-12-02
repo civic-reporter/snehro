@@ -98,11 +98,12 @@ export function hostJumped(previous, host, elapsed) {
 /** Validates a playback update received from a live host. Returns null if unusable. */
 export function normalizeState(data) {
   if (data?.type !== 'state') return null;
-  const { videoId, index, position, playing } = data;
-  if (videoId === null) return { videoId: null, index: -1, position: 0, playing: false };
+  const { videoId, index, position, playing, ads } = data;
+  // `ads` is set by the host while an advertisement is playing. Listeners then see a note instead of the song.
+  if (videoId === null) return { videoId: null, index: -1, position: 0, playing: false, ads: false };
   if (typeof videoId !== 'string' || !ID.test(videoId)) return null;
   if (!Number.isInteger(index) || !Number.isFinite(position) || position < 0) return null;
-  return { videoId, index, position, playing: playing === true };
+  return { videoId, index, position, playing: playing === true, ads: ads === true };
 }
 
 /**

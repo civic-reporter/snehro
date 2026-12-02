@@ -1,4 +1,4 @@
-import { cleanName, cleanChat, chatAllowed } from './lib.js?v=5';
+import { cleanName, cleanChat, chatAllowed } from './lib.js?v=6';
 
 // Live sessions: the host's browser sends its playback position to each approved
 // listener over WebRTC. PeerJS's free public server only introduces the two browsers.

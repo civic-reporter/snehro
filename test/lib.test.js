@@ -61,7 +61,8 @@ test('reads playlist IDs only from YouTube links', () => {
 
 test('bad live updates are rejected', () => {
   const good = { type: 'state', videoId: ID, index: 0, position: 3.5, playing: true };
-  assert.deepEqual(normalizeState(good), { videoId: ID, index: 0, position: 3.5, playing: true });
+  assert.deepEqual(normalizeState(good), { videoId: ID, index: 0, position: 3.5, playing: true, ads: false });
+  assert.equal(normalizeState({ ...good, ads: true }).ads, true);
   for (const change of [{ type: 'x' }, { videoId: 'nope' }, { index: 1.5 }, { position: -1 },
     { position: NaN }, { position: '3' }]) {
     assert.equal(normalizeState({ ...good, ...change }), null, JSON.stringify(change));

@@ -2,8 +2,8 @@ import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist,
   decodePlaylist, normalizeState, syncActions, hostJumped, parseStart, formatTime,
   cleanName, cleanChat, CHAT_GAP_MS, notPlayingMessage,
-} from './lib.js?v=5';
-import { isSessionId, hostSession, joinSession } from './live.js?v=5';
+} from './lib.js?v=6';
+import { isSessionId, hostSession, joinSession } from './live.js?v=6';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
@@ -39,6 +39,7 @@ let lastStateAt = 0; // when the last host update arrived
 let seekPending = false; // the host jumped; listeners move once they can
 let songChanged = false; // the host started a new song while this listener was connected
 let hostName = ''; // yours when hosting, the host's when listening
+let adsPlaying = false; // the host has marked that an advertisement is playing
 let hostGone = false; // the session ended or could not be reached
 let lastHeard = 0; // when a connected listener last got an update
 let heartbeat = null;
@@ -132,6 +133,7 @@ function renderStage() {
   $('view-modes').hidden = !song;
   $('now-label').textContent = song ? `Track ${current + 1} of ${playlist.songs.length}` : 'Ready';
   $('now-title').textContent = song?.title ?? (cover ? 'Press play to start' : 'Nothing to play yet');
+  if (following && hostState?.ads) $('now-title').textContent = 'Ads playing on host';
   if (!song && cover && startAt) {
     $('now-title').textContent = `Press play to start “${cover.title}” at ${formatTime(startAt.seconds)}`;
   }
@@ -493,6 +495,7 @@ function stateMessage() {
     // Until the new video has loaded, the player still reports the old one's time.
     position: song && player?.getVideoData?.()?.video_id === song.id ? player.getCurrentTime() : 0,
     playing: Boolean(PLAYER) && (state === PLAYER.PLAYING || state === PLAYER.BUFFERING),
+    ads: adsPlaying,
   };
 }
 
@@ -515,6 +518,16 @@ function showLive({ on, heading, info, action }) {
   $('live-info').textContent = info;
   $('live-button').textContent = action;
   $('copy-live').hidden = true; // only a host with a running session has a link to copy
+  $('ads-button').hidden = !hosting;
+  if (!hosting) setAdsPlaying(false);
+}
+
+/** The host marks an advertisement, so listeners see a note instead of the song. */
+function setAdsPlaying(on) {
+  adsPlaying = on;
+  $('ads-button').setAttribute('aria-pressed', String(on));
+  $('ads-button').classList.toggle('on', on);
+  broadcast();
 }
 
 function showHostIdle() {
@@ -933,6 +946,7 @@ for (const key of PANELS) {
   $(`tab-${key}`).addEventListener('click', () => setPanel(key, !$(key).classList.contains('open')));
 }
 $('live-button').addEventListener('click', onLiveButton);
+$('ads-button').addEventListener('click', () => setAdsPlaying(!adsPlaying));
 $('chat-form').addEventListener('submit', sendChat);
 $('fresh').addEventListener('click', startFresh);
 $('copy-live').addEventListener('click', copyLiveLink);
