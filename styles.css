@@ -199,7 +199,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-#live-link, #share-link { width: 100%; font-size: 0.85rem; }
+#live-link { width: 100%; font-size: 0.85rem; }
 
 /* ---------- Add songs ---------- */
 

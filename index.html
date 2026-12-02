@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Make a page of your YouTube songs and share it.">
+  <meta name="description" content="Make a list of your YouTube songs and listen together live.">
   <meta name="theme-color" content="#7c4dff">
   <title>Snehro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -86,10 +86,9 @@
       </section>
 
       <div class="side">
-        <nav class="tabs" aria-label="Add, share and listen together">
+        <nav class="tabs" aria-label="Add songs and listen together">
           <button type="button" id="tab-editor" class="tab" aria-expanded="false" aria-controls="editor" hidden><svg class="icon"><use href="#i-add"/></svg> Add songs</button>
           <button type="button" id="tab-together" class="tab" aria-expanded="false" aria-controls="together" hidden><span class="dot"></span><svg class="icon"><use href="#i-live"/></svg> Listen together</button>
-          <button type="button" id="tab-publish" class="tab" aria-expanded="false" aria-controls="publish" hidden><svg class="icon"><use href="#i-link"/></svg> Share</button>
         </nav>
 
         <section id="editor" class="panel" aria-labelledby="add-heading" hidden>
@@ -152,15 +151,6 @@
           </div>
         </section>
 
-        <section id="publish" class="panel" aria-labelledby="share-heading" hidden>
-          <h2 id="share-heading">Share your list</h2>
-          <p class="muted">Listeners play whenever they like. Copy while a song is selected to start them at that point. Send a new link after changing your songs.</p>
-          <div class="actions">
-            <button type="button" id="share" class="button primary">Copy share link</button>
-          </div>
-          <input id="share-link" readonly aria-label="Share link" hidden>
-        </section>
-
         <p id="status" role="status"></p>
 
         <section class="queue card" aria-labelledby="songs-heading">
@@ -176,10 +166,10 @@
     <noscript>This site needs JavaScript.</noscript>
 
     <footer class="notice muted">
-      <p><strong>Privacy.</strong> Your list is kept only in this browser. A share link holds your songs, so anyone with it can see them. Live sessions connect browsers directly, so people in a session may learn each other's IP address. Chat is not stored.</p>
+      <p><strong>Privacy.</strong> Your list is kept only in this browser. Live sessions connect browsers directly, so people in a session may learn each other's IP address. Chat is not stored.</p>
       <p><strong>Copyright.</strong> Snehro does not host, download or copy music. Songs play in YouTube's own player and YouTube's terms apply. Share only songs and links you have the right to share.</p>
     </footer>
   </main>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

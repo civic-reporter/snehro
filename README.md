@@ -1,6 +1,6 @@
 # Snehro
 
-Make a page of your YouTube songs and share it, so others can open it and play them.
+Make a list of your YouTube songs and listen to them together live with others.
 It is a static site for GitHub Pages: no server, accounts, API keys or build step.
 
 ## Put it online
@@ -13,11 +13,8 @@ It is a static site for GitHub Pages: no server, accounts, API keys or build ste
 
 ## Use it
 
-Open the site, paste YouTube links, press **Copy share link** and send the link.
-The songs are stored in the link itself, so send a new one after you change your list.
-
-A playlist link copied while a song is selected opens at that song and the time you had reached.
-That time is fixed when you copy it. To follow along as you keep listening, use a live session.
+Open the site, paste YouTube links into **Add songs**, then start a live session to share
+what you are listening to (see below).
 
 Your list stays in this browser, so refreshing the page keeps it. For a completely new screen,
 press **Start fresh**. After you confirm, it removes your songs and list name (your name is kept)
@@ -69,9 +66,8 @@ use the controls inside the video.
 
 ## Good to know
 
-- Your unpublished list is saved only in your own browser.
+- Your list is saved only in your own browser.
 - Anyone who has a page's address can see it, and everything in a public repository is public.
-- With a playlist link, listeners play at their own pace. Only live sessions are in step.
 - Some videos cannot be played on other sites (their owner disabled embedding) or are
   blocked in some countries. The player skips them.
 - Songs play in YouTube's own player, so ads and YouTube's terms apply. Phones may

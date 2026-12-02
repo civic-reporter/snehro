@@ -1,5 +1,5 @@
 import {
-  MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
+  MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
   cleanName, cleanChat, CHAT_GAP_MS, notPlayingMessage,
 } from './lib.js?v=4';
@@ -82,7 +82,7 @@ function status(message) {
   $('status').textContent = message;
 }
 
-const PANELS = ['editor', 'together', 'publish'];
+const PANELS = ['editor', 'together'];
 
 /** Opens one panel under the tab buttons (or closes them all). */
 function setPanel(name, open) {
@@ -236,7 +236,6 @@ function render() {
 
 function changed() {
   saveDraft();
-  $('share-link').hidden = true;
   render();
   hosting?.send(listMessage());
   broadcast();
@@ -474,31 +473,9 @@ function next(step) {
   playAt(current < 0 ? 0 : (current + step + count) % count);
 }
 
-// ---------- Sharing ----------
+// ---------- Live sessions ----------
 
 const pageUrl = () => `${location.origin}${location.pathname}`;
-
-async function copyShareLink() {
-  if (!playlist.songs.length) return status('Add a song first.');
-  let link = `${pageUrl()}#p=${encodePlaylist(playlist)}`;
-  // If a song is selected, the link opens at that song and the time reached.
-  const song = playlist.songs[current];
-  const seconds = song && player?.getVideoData?.()?.video_id === song.id
-    ? Math.floor(player.getCurrentTime()) : 0;
-  if (song) link += `&s=${current}&t=${seconds}`;
-  const opens = song ? ` It opens at “${song.title}”, ${formatTime(seconds)}.` : '';
-  $('share-link').value = link;
-  $('share-link').hidden = false;
-  try {
-    await navigator.clipboard.writeText(link);
-    status(`Link copied. Anyone who opens it can play your songs.${opens}`);
-  } catch {
-    $('share-link').select();
-    status(`Copy the link below.${opens}`);
-  }
-}
-
-// ---------- Live sessions ----------
 
 const listMessage = () => ({ type: 'list', playlist, host: hostName });
 
@@ -899,9 +876,7 @@ function start() {
 
   $('listener-field').hidden = !sessionId;
   $('editor').hidden = !editing;
-  $('publish').hidden = !editing;
   $('tab-editor').hidden = !editing;
-  $('tab-publish').hidden = !editing;
   $('home').hidden = editing;
   $('fresh').hidden = !editing;
   if (editing) {
@@ -915,7 +890,6 @@ $('add-form').addEventListener('submit', addSong);
 $('name').addEventListener('input', () => {
   playlist.name = $('name').value.slice(0, 150) || 'My songs';
   saveDraft();
-  $('share-link').hidden = true;
   hosting?.send(listMessage());
 });
 $('listener-name').addEventListener('input', () => {
@@ -956,7 +930,6 @@ $('fullscreen').addEventListener('click', goFullScreen);
 $('fullscreen').hidden = !document.fullscreenEnabled;
 $('previous').addEventListener('click', () => next(-1));
 $('next').addEventListener('click', () => next(1));
-$('share').addEventListener('click', copyShareLink);
 // A listener coming back gets a few seconds for updates to resume before the
 // connection is judged dead. The next update brings the player into step.
 document.addEventListener('visibilitychange', () => {
