@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -29,7 +29,6 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
     <symbol id="i-remove" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -87,79 +86,59 @@
       </section>
 
       <div class="side">
+        <nav class="tabs" aria-label="Add, share and listen together">
+          <button type="button" id="tab-editor" class="tab" aria-expanded="false" aria-controls="editor" hidden><svg class="icon"><use href="#i-add"/></svg> Add songs</button>
+          <button type="button" id="tab-together" class="tab" aria-expanded="false" aria-controls="together" hidden><span class="dot"></span><svg class="icon"><use href="#i-live"/></svg> Listen together</button>
+          <button type="button" id="tab-publish" class="tab" aria-expanded="false" aria-controls="publish" hidden><svg class="icon"><use href="#i-link"/></svg> Share</button>
+        </nav>
+
+        <section id="editor" class="panel" aria-labelledby="add-heading" hidden>
+          <h2 id="add-heading">Add songs</h2>
+          <p class="muted">One video at a time, or a whole playlist.</p>
+          <form id="add-form">
+            <label class="field grow">
+              <span>YouTube video or playlist link</span>
+              <input id="url" required placeholder="Paste a video or playlist link" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Song title (optional)</span>
+              <input id="title" maxlength="150" placeholder="Filled in from YouTube" autocomplete="off">
+            </label>
+            <button type="submit" class="button primary">Add</button>
+          </form>
+          <button type="button" id="add-playlist" class="button" hidden>Also add the whole playlist from that link</button>
+          <div class="names">
+            <label class="field">
+              <span>Your name (listeners see this)</span>
+              <input id="host-name" maxlength="40" placeholder="For example, Anna" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>List name (listeners see this)</span>
+              <input id="name" maxlength="150" autocomplete="off">
+            </label>
+          </div>
+        </section>
+
+        <section id="together" class="panel live" aria-labelledby="live-heading" hidden>
+          <h2 id="live-heading">Listen together</h2>
+          <p id="live-info" class="muted"></p>
+          <div class="actions">
+            <button type="button" id="live-button" class="button primary"></button>
+            <button type="button" id="copy-live" class="button" hidden><svg class="icon"><use href="#i-link"/></svg> Copy live link</button>
+          </div>
+          <input id="live-link" readonly aria-label="Live session link" hidden>
+        </section>
+
+        <section id="publish" class="panel" aria-labelledby="share-heading" hidden>
+          <h2 id="share-heading">Share your list</h2>
+          <p class="muted">Listeners play whenever they like. Copy while a song is selected to start them at that point. Send a new link after changing your songs.</p>
+          <div class="actions">
+            <button type="button" id="share" class="button primary">Copy share link</button>
+          </div>
+          <input id="share-link" readonly aria-label="Share link" hidden>
+        </section>
+
         <p id="status" role="status"></p>
-
-        <details id="editor" class="panel" open>
-          <summary>
-            <span class="badge"><svg class="icon"><use href="#i-add"/></svg></span>
-            <span class="summary-text">
-              <span class="summary-title">Add songs</span>
-              <span class="summary-sub">Paste a video or playlist link</span>
-            </span>
-            <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-          </summary>
-          <div class="panel-body">
-            <form id="add-form">
-              <label class="field grow">
-                <span>YouTube video or playlist link</span>
-                <input id="url" required placeholder="Paste a video or playlist link" autocomplete="off">
-              </label>
-              <label class="field">
-                <span>Song title (optional)</span>
-                <input id="title" maxlength="150" placeholder="Filled in from YouTube" autocomplete="off">
-              </label>
-              <button type="submit" class="button primary">Add</button>
-            </form>
-            <button type="button" id="add-playlist" class="button" hidden>Also add the whole playlist from that link</button>
-            <div class="names">
-              <label class="field">
-                <span>Your name (listeners see this)</span>
-                <input id="host-name" maxlength="40" placeholder="For example, Anna" autocomplete="off">
-              </label>
-              <label class="field">
-                <span>List name (listeners see this)</span>
-                <input id="name" maxlength="150" autocomplete="off">
-              </label>
-            </div>
-          </div>
-        </details>
-
-        <details id="together" class="panel live" hidden>
-          <summary>
-            <span class="badge"><svg class="icon"><use href="#i-live"/></svg></span>
-            <span class="summary-text">
-              <span class="summary-title"><span class="dot"></span><span id="live-heading">Listen together</span></span>
-              <span class="summary-sub">Hear the same song at the same moment</span>
-            </span>
-            <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-          </summary>
-          <div class="panel-body">
-            <p id="live-info" class="muted"></p>
-            <div class="actions">
-              <button type="button" id="live-button" class="button primary"></button>
-              <button type="button" id="copy-live" class="button" hidden><svg class="icon"><use href="#i-link"/></svg> Copy live link</button>
-            </div>
-            <input id="live-link" readonly aria-label="Live session link" hidden>
-          </div>
-        </details>
-
-        <details id="publish" class="panel" hidden>
-          <summary>
-            <span class="badge"><svg class="icon"><use href="#i-link"/></svg></span>
-            <span class="summary-text">
-              <span class="summary-title">Share your list</span>
-              <span class="summary-sub">Get a link anyone can open</span>
-            </span>
-            <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-          </summary>
-          <div class="panel-body">
-            <p class="muted">Listeners play whenever they like. Copy while a song is selected to start them at that point. Send a new link after changing your songs.</p>
-            <div class="actions">
-              <button type="button" id="share" class="button primary">Copy share link</button>
-            </div>
-            <input id="share-link" readonly aria-label="Share link" hidden>
-          </div>
-        </details>
 
         <section class="queue card" aria-labelledby="songs-heading">
           <div class="queue-head">
@@ -173,6 +152,6 @@
 
     <noscript>This site needs JavaScript.</noscript>
   </main>
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

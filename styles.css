@@ -156,56 +156,45 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 /* ---------- Dropdown panels ---------- */
 
+/* ---------- Tabs and panels ---------- */
+
+/* Buttons under the player. Each opens its panel just below them. */
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-weight: 600; font-size: 0.92rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.15s var(--ease);
+}
+.tab:hover { border-color: var(--accent); }
+.tab:active { transform: scale(0.97); }
+.tab .icon { width: 18px; height: 18px; }
+.tab[aria-expanded="true"] {
+  color: #fff;
+  border-color: transparent;
+  background: var(--grad);
+  box-shadow: 0 8px 22px var(--glow-1);
+}
+.tab .dot { margin-right: 0; }
+
 .panel {
+  margin-top: 14px;
+  padding: 22px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  overflow: hidden;
-  transition: border-color 0.2s;
+  display: grid;
+  gap: 16px;
 }
-.panel[open] { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-.panel + .panel { margin-top: 14px; }
-
-.panel > summary {
-  display: flex; align-items: center; gap: 14px;
-  padding: 16px 18px;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-  transition: background 0.2s;
-}
-.panel > summary::-webkit-details-marker { display: none; }
-.panel > summary::marker { content: ""; }
-.panel > summary:hover { background: var(--soft); }
-
-.summary-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.summary-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; }
-.summary-sub { font-size: 0.88rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.chev {
-  width: 18px; height: 18px;
-  color: var(--muted);
-  transition: transform 0.3s var(--ease);
-}
-.panel[open] > summary .chev { transform: rotate(90deg); color: var(--accent); }
-
-.panel-body {
-  display: grid; gap: 16px;
-  padding: 4px 18px 20px;
-  animation: unfold 0.35s var(--ease);
-}
+.panel:not(.open) { display: none; }
+.panel.open { animation: unfold 0.35s var(--ease); }
+.panel h2 { font-size: 1.1rem; }
 @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-
-.badge {
-  flex: none;
-  display: grid; place-items: center;
-  width: 40px; height: 40px;
-  border-radius: 13px;
-  color: var(--accent);
-  background: linear-gradient(135deg, var(--glow-1), var(--glow-2));
-  border: 1px solid var(--line);
-}
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 #live-link, #share-link { width: 100%; font-size: 0.85rem; }
@@ -248,7 +237,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 .dot { display: none; width: 9px; height: 9px; margin-right: 2px; border-radius: 50%; background: var(--accent-2); }
 .live.on { border-color: color-mix(in srgb, var(--accent-2) 45%, var(--line)); }
-.live.on .dot { display: inline-block; box-shadow: 0 0 0 4px var(--glow-2); animation: pulse 2s ease-in-out infinite; }
+.tab.on .dot { display: inline-block; box-shadow: 0 0 0 4px var(--glow-2); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
 /* Listeners cannot choose songs while following a host. */
 body.following .controls, body.following #songs { opacity: 0.55; pointer-events: none; }
@@ -387,10 +376,8 @@ body.is-playing .bars i { animation: bounce 0.9s ease-in-out infinite alternate;
   .topbar, main { padding-inline: 16px; }
   .topbar { flex-wrap: wrap; }
   .controls::after { display: none; }
-  .panel > summary { padding: 14px; }
-  .panel-body { padding: 2px 14px 16px; }
+  .panel { padding: 18px; }
   .deck { padding: 16px 12px; }
-  .summary-sub { white-space: normal; }
   #add-form .button { flex: 1 1 100%; }
 }
 

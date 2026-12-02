@@ -2,8 +2,8 @@ import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
   cleanName, notPlayingMessage,
-} from './lib.js?v=2';
-import { isSessionId, hostSession, joinSession } from './live.js?v=2';
+} from './lib.js?v=3';
+import { isSessionId, hostSession, joinSession } from './live.js?v=3';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
@@ -72,6 +72,17 @@ function startFresh() {
 
 function status(message) {
   $('status').textContent = message;
+}
+
+const PANELS = ['editor', 'together', 'publish'];
+
+/** Opens one panel under the tab buttons (or closes them all). */
+function setPanel(name, open) {
+  for (const key of PANELS) {
+    const isOpen = open && key === name;
+    $(key).classList.toggle('open', isOpen);
+    $(`tab-${key}`).setAttribute('aria-expanded', String(isOpen));
+  }
 }
 
 function icon(name) {
@@ -507,9 +518,11 @@ function broadcast() {
 
 function showLive({ on, heading, info, action }) {
   $('together').hidden = false;
-  // Open the dropdown when a session is running or a listener has a link to join.
-  if (on || sessionId) $('together').open = true;
+  $('tab-together').hidden = false;
+  $('tab-together').classList.toggle('on', on);
   $('together').classList.toggle('on', on);
+  // Open the panel when a session is running or a listener has a link to join.
+  if (on || sessionId) setPanel('together', true);
   $('live-heading').textContent = heading;
   $('live-info').textContent = info;
   $('live-button').textContent = action;
@@ -745,9 +758,14 @@ function start() {
 
   $('editor').hidden = !editing;
   $('publish').hidden = !editing;
+  $('tab-editor').hidden = !editing;
+  $('tab-publish').hidden = !editing;
   $('home').hidden = editing;
   $('fresh').hidden = !editing;
-  if (editing) showHostIdle();
+  if (editing) {
+    showHostIdle();
+    setPanel('editor', true);
+  }
   render();
 }
 
@@ -773,6 +791,9 @@ $('add-playlist').addEventListener('click', () => {
   $('add-playlist').hidden = true;
   importPlaylist(pendingPlaylist);
 });
+for (const key of PANELS) {
+  $(`tab-${key}`).addEventListener('click', () => setPanel(key, !$(key).classList.contains('open')));
+}
 $('live-button').addEventListener('click', onLiveButton);
 $('fresh').addEventListener('click', startFresh);
 $('copy-live').addEventListener('click', copyLiveLink);
