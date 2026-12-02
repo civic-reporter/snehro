@@ -2,8 +2,8 @@ import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
   cleanName, notPlayingMessage,
-} from './lib.js';
-import { isSessionId, hostSession, joinSession } from './live.js';
+} from './lib.js?v=2';
+import { isSessionId, hostSession, joinSession } from './live.js?v=2';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
