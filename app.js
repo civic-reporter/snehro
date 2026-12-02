@@ -1,9 +1,9 @@
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
-  cleanName, notPlayingMessage,
-} from './lib.js?v=3';
-import { isSessionId, hostSession, joinSession } from './live.js?v=3';
+  cleanName, cleanChat, CHAT_GAP_MS, notPlayingMessage,
+} from './lib.js?v=4';
+import { isSessionId, hostSession, joinSession } from './live.js?v=4';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
@@ -11,6 +11,13 @@ const NAME_KEY = 'snehro.name';
 const FRESH_MS = 4000; // older updates no longer say where the host is
 const SILENT_MS = 10000; // this long without one means the connection is dead
 const $ = (id) => document.getElementById(id);
+
+// Why a listener was turned away, in words they can read.
+const DECLINED = {
+  refused: 'The host did not let you in.',
+  full: 'The session is full right now.',
+  timeout: 'The host did not answer in time. Try again later.',
+};
 
 let playlist = normalizePlaylist(null);
 let editing = true;
@@ -559,13 +566,112 @@ async function copyLiveLink() {
   }
 }
 
+// ---------- Approval and chat ----------
+
+const CHAT_KEEP = 50; // older messages scroll out of the log
+
+function personRow(name, buttons) {
+  const item = document.createElement('li');
+  item.className = 'person';
+  const label = document.createElement('span');
+  label.className = 'person-name';
+  label.textContent = name;
+  const actions = document.createElement('div');
+  actions.className = 'person-actions';
+  actions.append(...buttons);
+  item.append(label, actions);
+  return item;
+}
+
+function textButton(label, onClick, primary = false) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = primary ? 'button primary small' : 'button small';
+  el.textContent = label;
+  el.addEventListener('click', onClick);
+  return el;
+}
+
+/** The host's two lists: people waiting to be let in, and people listening. */
+function renderPeople({ pending, listeners }) {
+  $('request-list').replaceChildren(...pending.map((p) => personRow(p.name, [
+    textButton('Let in', () => hosting?.approve(p.token), true),
+    textButton('Decline', () => hosting?.decline(p.token)),
+  ])));
+  $('requests').hidden = pending.length === 0;
+  $('listener-list').replaceChildren(...listeners.map((l) => personRow(l.name, [
+    textButton(l.muted ? 'Allow chat' : 'Mute chat', () => hosting?.setMuted(l.token, !l.muted)),
+    textButton('Remove', () => hosting?.remove(l.token)),
+  ])));
+  $('listeners-box').hidden = listeners.length === 0;
+}
+
+function hidePeople() {
+  $('requests').hidden = true;
+  $('listeners-box').hidden = true;
+}
+
+function addChat({ name, text }) {
+  const body = cleanChat(text);
+  if (!body) return;
+  const item = document.createElement('li');
+  const who = document.createElement('strong');
+  who.textContent = cleanName(name) || 'Listener';
+  item.append(who, ` ${body}`);
+  const log = $('chat-log');
+  log.append(item);
+  while (log.children.length > CHAT_KEEP) log.firstElementChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+function clearChat() {
+  $('chat-log').replaceChildren();
+  $('chat-text').value = '';
+}
+
+/** Chat shows while live. Only people the host let in can type. */
+function renderChat() {
+  const approved = Boolean(hosting) || Boolean(following?.approved);
+  $('chat').hidden = !(hosting || following);
+  $('chat-text').disabled = !approved;
+  $('chat-form').querySelector('button').disabled = !approved;
+  $('chat-note').textContent = hosting
+    ? 'Only the people you let in can chat.'
+    : approved ? '' : 'You can chat once the host lets you in.';
+}
+
+function sendChat(event) {
+  event.preventDefault();
+  const text = cleanChat($('chat-text').value);
+  if (!text) return;
+  if (hosting) {
+    const name = hostName || 'Host';
+    hosting.send({ type: 'chat', name, text });
+    addChat({ name, text });
+  } else if (following?.approved) {
+    following.send({ type: 'chat', text });
+    // The host accepts one message every few seconds, so pause the button to match.
+    const button = $('chat-form').querySelector('button');
+    button.disabled = true;
+    setTimeout(() => { button.disabled = !following?.approved; }, CHAT_GAP_MS);
+  } else {
+    return;
+  }
+  $('chat-text').value = '';
+}
+
 async function startHosting() {
   showLive({ on: false, heading: 'Listen together', info: 'Starting…', action: 'Start live session' });
   $('live-button').disabled = true;
   try {
     hosting = await hostSession({
       welcome: () => [listMessage(), stateMessage()],
-      onCount: (count) => hosting && showHosting(count),
+      onChange: (people) => {
+        if (!hosting) return;
+        showHosting(people.listeners.length);
+        renderPeople(people);
+      },
+      onChat: addChat,
     });
   } catch {
     showHostIdle();
@@ -576,6 +682,7 @@ async function startHosting() {
   // The regular update also picks up seeking, which raises no event of its own.
   heartbeat = setInterval(broadcast, 2000);
   showHosting(0);
+  renderChat();
   const link = liveLink();
   $('live-link').value = link;
   $('live-link').hidden = false;
@@ -586,6 +693,9 @@ function stopHosting() {
   clearInterval(heartbeat);
   hosting.stop();
   hosting = null;
+  hidePeople();
+  clearChat();
+  renderChat();
   showHostIdle();
   status('Live session ended.');
 }
@@ -643,6 +753,10 @@ function onHostMessage(message) {
   if (!following) return;
   lastHeard = Date.now();
   if (message?.type === 'list') {
+    // Only an approved listener gets the list, so this is also where they are let in.
+    following.connected = true;
+    following.approved = true;
+    renderChat();
     const playingId = playlist.songs[current]?.id;
     playlist = normalizePlaylist(message.playlist);
     hostName = cleanName(message.host);
@@ -657,6 +771,12 @@ function onHostMessage(message) {
     });
   } else if (message?.type === 'end') {
     stopFollowing('The host ended the session.', true);
+  } else if (message?.type === 'declined') {
+    stopFollowing(DECLINED[message.reason] ?? DECLINED.refused, true);
+  } else if (message?.type === 'removed') {
+    stopFollowing('The host removed you from the session.', true);
+  } else if (message?.type === 'chat') {
+    addChat({ name: message.name, text: message.text });
   } else {
     const state = normalizeState(message);
     if (!state) return;
@@ -667,6 +787,7 @@ function onHostMessage(message) {
 }
 
 function showJoin(info) {
+  $('listener-field').hidden = false;
   showLive({ on: false, heading: 'Join the live session', info, action: 'Join and listen' });
 }
 
@@ -675,9 +796,11 @@ function stopFollowing(reason, gone = false) {
   following = null;
   hostState = null;
   hostGone = gone;
+  clearChat();
   document.body.classList.remove('following');
   player?.pauseVideo?.();
   renderStage();
+  renderChat();
   showJoin(reason);
 }
 
@@ -687,6 +810,7 @@ async function follow() {
   following = attempt;
   hostGone = false;
   renderStage();
+  renderChat();
   document.body.classList.add('following');
   showLive({ on: false, heading: 'Joining…', info: 'Connecting to the host.', action: 'Leave' });
   // Load YouTube now, while the click still counts as permission to play.
@@ -694,13 +818,23 @@ async function follow() {
   const lost = 'The connection to the host closed. The session may have ended.';
   try {
     const session = await joinSession(sessionId, {
+      name: cleanName($('listener-name').value),
       onMessage: (message) => following && onHostMessage(message),
       onClose: () => following && stopFollowing(lost, true),
     });
     // The listener may have pressed Leave while this was connecting.
     if (following !== attempt) return session.leave();
     attempt.leave = () => session.leave();
-    attempt.connected = true;
+    attempt.send = (message) => session.send(message);
+    // Until the host lets them in, a listener only waits. The host's first list sets connected.
+    $('listener-field').hidden = true;
+    showLive({
+      on: false,
+      heading: 'Waiting for the host',
+      info: 'The host lets people in one at a time. You will hear the music once you are in.',
+      action: 'Leave',
+    });
+    renderChat();
     lastHeard = Date.now();
   } catch {
     if (following === attempt) stopFollowing('Could not connect. The host may be offline.', true);
@@ -756,6 +890,7 @@ function start() {
     $('empty').textContent = 'No songs here.';
   }
 
+  $('listener-field').hidden = !sessionId;
   $('editor').hidden = !editing;
   $('publish').hidden = !editing;
   $('tab-editor').hidden = !editing;
@@ -795,6 +930,7 @@ for (const key of PANELS) {
   $(`tab-${key}`).addEventListener('click', () => setPanel(key, !$(key).classList.contains('open')));
 }
 $('live-button').addEventListener('click', onLiveButton);
+$('chat-form').addEventListener('submit', sendChat);
 $('fresh').addEventListener('click', startFresh);
 $('copy-live').addEventListener('click', copyLiveLink);
 $('poster').addEventListener('click', () => next(1));

@@ -135,3 +135,17 @@ export const cleanName = (value) =>
   (typeof value === 'string' ? Array.from(value.trim()).slice(0, MAX_NAME).join('').trim() : '');
 
 export const notPlayingMessage = (name) => `${cleanName(name) || 'The host'} is not playing right now`;
+
+// ---------- Chat (live sessions) ----------
+
+export const MAX_CHAT = 200;
+export const CHAT_GAP_MS = 2000; // one message per listener at this interval
+
+/** Plain text only: control characters removed, trimmed and cut to MAX_CHAT characters. */
+export const cleanChat = (value) =>
+  (typeof value === 'string'
+    ? Array.from(value.replace(/\p{Cc}/gu, ' ').trim()).slice(0, MAX_CHAT).join('').trim()
+    : '');
+
+/** True when enough time has passed since this sender's last accepted message. */
+export const chatAllowed = (lastAt, now) => now - lastAt >= CHAT_GAP_MS;

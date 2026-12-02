@@ -5,6 +5,7 @@ import {
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
   cleanName, notPlayingMessage,
 } from '../lib.js';
+import { cleanChat, chatAllowed, MAX_CHAT, CHAT_GAP_MS } from '../lib.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -101,4 +102,17 @@ test('listeners are told who is not playing', () => {
   const long = cleanName('🎵'.repeat(60));
   assert.equal(Array.from(long).length, 40);
   assert.doesNotThrow(() => encodeURIComponent(long));
+});
+
+test('chat is plain text, trimmed and capped', () => {
+  assert.equal(cleanChat('  hello  '), 'hello');
+  assert.equal(cleanChat('a\u0007b\nc'), 'a b c');
+  assert.equal(cleanChat(42), '');
+  assert.equal(cleanChat('   '), '');
+  assert.equal(cleanChat('x'.repeat(500)).length, MAX_CHAT);
+});
+
+test('chat is limited to one message per interval', () => {
+  assert.equal(chatAllowed(0, CHAT_GAP_MS - 1), false);
+  assert.equal(chatAllowed(0, CHAT_GAP_MS), true);
 });

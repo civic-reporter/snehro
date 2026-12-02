@@ -384,3 +384,34 @@ body.is-playing .bars i { animation: bounce 0.9s ease-in-out infinite alternate;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Approval and chat (live) ---------- */
+
+.button.small { padding: 7px 13px; font-size: 0.84rem; }
+.people { display: grid; gap: 8px; }
+.people h3 { font-size: 0.85rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.people ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.person {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.person-name { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.person-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chat { display: grid; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.chat h3 { font-size: 0.85rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+#chat-log {
+  list-style: none; margin: 0; padding: 4px 2px;
+  display: grid; gap: 6px;
+  max-height: 240px; overflow-y: auto;
+  scrollbar-width: thin;
+}
+#chat-log li { font-size: 0.92rem; line-height: 1.4; overflow-wrap: anywhere; }
+#chat-log strong { color: var(--accent); margin-right: 2px; }
+#chat-form { display: flex; gap: 8px; }
+#chat-form input { flex: 1; min-width: 0; }
+#chat-form .button { flex: none; }
+#chat-note { font-size: 0.84rem; }

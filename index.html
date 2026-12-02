@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -122,11 +122,34 @@
         <section id="together" class="panel live" aria-labelledby="live-heading" hidden>
           <h2 id="live-heading">Listen together</h2>
           <p id="live-info" class="muted"></p>
+          <label id="listener-field" class="field" hidden>
+            <span>Your name (the host sees this when you ask to join)</span>
+            <input id="listener-name" maxlength="40" placeholder="For example, Sam" autocomplete="off">
+          </label>
           <div class="actions">
             <button type="button" id="live-button" class="button primary"></button>
             <button type="button" id="copy-live" class="button" hidden><svg class="icon"><use href="#i-link"/></svg> Copy live link</button>
           </div>
           <input id="live-link" readonly aria-label="Live session link" hidden>
+
+          <div id="requests" class="people" hidden>
+            <h3>Waiting to join</h3>
+            <ul id="request-list"></ul>
+          </div>
+          <div id="listeners-box" class="people" hidden>
+            <h3>Listening now</h3>
+            <ul id="listener-list"></ul>
+          </div>
+
+          <div id="chat" class="chat" hidden>
+            <h3>Chat</h3>
+            <ol id="chat-log" aria-live="polite"></ol>
+            <form id="chat-form">
+              <input id="chat-text" maxlength="200" placeholder="Say something" autocomplete="off" aria-label="Chat message">
+              <button type="submit" class="button primary">Send</button>
+            </form>
+            <p id="chat-note" class="muted"></p>
+          </div>
         </section>
 
         <section id="publish" class="panel" aria-labelledby="share-heading" hidden>
@@ -152,6 +175,6 @@
 
     <noscript>This site needs JavaScript.</noscript>
   </main>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

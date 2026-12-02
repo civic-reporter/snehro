@@ -31,8 +31,15 @@ This is a one-time copy: later changes on YouTube do not appear. Private playlis
 
 ## Listen together (live)
 
-On your page, press **Start live session** and send the link. Listeners press **Join and listen**.
-They then hear the same song at about the same point, and follow when you play, pause, seek or skip.
+On your page, press **Start live session** and send the link. Listeners enter a name and press
+**Join and listen**. You then choose who to let in: each request shows under **Waiting to join**
+with **Let in** and **Decline** buttons. Only people you let in hear the song, at about the same
+point, and follow when you play, pause, seek or skip.
+
+Approved listeners can chat, and you can chat too. Messages are plain text of up to 200 characters,
+one every 2 seconds per listener, and nothing is stored. Under **Listening now** you can
+**Mute chat** for someone (they stay connected but their messages are hidden) or **Remove** them
+from the session. A removed person can ask to join again with the same link.
 
 You can add songs one at a time while live. If nothing is playing, a song you add starts at once;
 otherwise it joins the end of the list. After the last song the session goes quiet instead of
