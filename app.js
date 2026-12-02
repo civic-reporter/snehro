@@ -1,9 +1,9 @@
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist,
-  decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
+  decodePlaylist, normalizeState, syncActions, hostJumped, parseStart, formatTime,
   cleanName, cleanChat, CHAT_GAP_MS, notPlayingMessage,
-} from './lib.js?v=4';
-import { isSessionId, hostSession, joinSession } from './live.js?v=4';
+} from './lib.js?v=5';
+import { isSessionId, hostSession, joinSession } from './live.js?v=5';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
@@ -35,6 +35,8 @@ let hosting = null;
 let following = null;
 let sessionId = null; // set when this page was opened from a live link
 let hostState = null;
+let lastStateAt = 0; // when the last host update arrived
+let seekPending = false; // the host jumped; listeners move once they can
 let hostName = ''; // yours when hosting, the host's when listening
 let hostGone = false; // the session ended or could not be reached
 let lastHeard = 0; // when a connected listener last got an update
@@ -715,7 +717,9 @@ async function applyHostState() {
     playing: state === PLAYING,
     paused: state === PAUSED,
     buffering: state === BUFFERING,
-  }, host);
+  }, host, seekPending);
+  // The seek waits until the player is started, so a jump is never lost.
+  if (actions.includes('seek') || actions.includes('load')) seekPending = false;
   for (const action of actions) {
     if (action === 'load') {
       const video = { videoId: host.videoId, startSeconds: host.position };
@@ -758,6 +762,9 @@ function onHostMessage(message) {
   } else {
     const state = normalizeState(message);
     if (!state) return;
+    const now = Date.now();
+    if (hostJumped(hostState, state, (now - lastStateAt) / 1000)) seekPending = true;
+    lastStateAt = now;
     hostState = state;
     renderStage();
     applyHostState();
@@ -787,6 +794,7 @@ async function follow() {
   const attempt = {};
   following = attempt;
   hostGone = false;
+  seekPending = false;
   renderStage();
   renderChat();
   document.body.classList.add('following');

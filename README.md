@@ -52,7 +52,7 @@ paused, have nothing playing, or have ended the session, listeners see
   and some office or mobile networks block this kind of connection.
 - Because of WebRTC, people in a session may be able to learn each other's IP address.
   Share live links only with people you trust. Up to 20 listeners are accepted.
-- Ads and slow connections can put someone a little behind; they are moved back into step.
+- Ads and slow connections can put someone a little behind. Listeners move back into step only when the host seeks or starts a new song.
 - On a phone, playback pauses when the page is out of sight. When the listener returns, the page
   catches up, reconnecting by itself if needed. The host's listener count can include
   connections that have dropped, and these may count towards the limit of 20.

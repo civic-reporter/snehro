@@ -79,8 +79,21 @@ export function decodePlaylist(text) {
 
 // ---------- Live sessions ----------
 
-/** Listeners further than this many seconds from the host are moved. */
-export const MAX_DRIFT = 1.5;
+/**
+ * A host position this many seconds away from where playback should be is a seek.
+ * Updates come every 2 seconds, so ordinary progress and delay stay well inside it.
+ */
+export const SEEK_JUMP = 3;
+
+/**
+ * True when the host has moved to a new point in the same song: it was not simply
+ * playing on. `elapsed` is the seconds since the previous update.
+ */
+export function hostJumped(previous, host, elapsed) {
+  if (!previous || previous.videoId !== host.videoId || !host.videoId) return false;
+  const expected = previous.position + (previous.playing ? elapsed : 0);
+  return Math.abs(host.position - expected) > SEEK_JUMP;
+}
 
 /** Validates a playback update received from a live host. Returns null if unusable. */
 export function normalizeState(data) {
@@ -96,16 +109,19 @@ export function normalizeState(data) {
  * What a listener should do to match the host.
  * `local` is { videoId, position, playing, paused, buffering }. A player that is
  * none of the last three is stopped: only cued, not started, or ended.
+ * Listeners only move to a new point when the host jumped (`seek`). They do not
+ * correct small differences, because an ad on either side moves the clock without
+ * the song moving.
  */
-export function syncActions(local, host) {
+export function syncActions(local, host, jumped = false) {
   if (!host.videoId) return local.videoId ? ['stop'] : [];
   if (local.videoId !== host.videoId) return ['load'];
   // Seeking while buffering would restart the buffering, over and over.
   if (local.buffering) return host.playing ? [] : ['pause'];
   const actions = [];
-  // A stopped player is started first; the next update then corrects its position.
+  // A stopped player is started first; the next update then moves it to the host's point.
   const started = local.playing || local.paused;
-  if (started && Math.abs(local.position - host.position) > MAX_DRIFT) actions.push('seek');
+  if (jumped && started) actions.push('seek');
   if (host.playing && !local.playing) actions.push('play');
   if (!host.playing && local.playing) actions.push('pause');
   return actions;

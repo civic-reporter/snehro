@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MAX_SONGS, parseVideoId, parsePlaylistId, normalizePlaylist, encodePlaylist,
   decodePlaylist, normalizeState, syncActions, parseStart, formatTime,
-  cleanName, notPlayingMessage,
+  cleanName, notPlayingMessage, hostJumped,
 } from '../lib.js';
 import { cleanChat, chatAllowed, MAX_CHAT, CHAT_GAP_MS } from '../lib.js';
 
@@ -75,7 +75,9 @@ test('listeners follow the host', () => {
   const cued = { ...local, position: 0, playing: false };
   assert.deepEqual(syncActions(local, host), []);
   assert.deepEqual(syncActions({ ...local, videoId: null }, host), ['load']);
-  assert.deepEqual(syncActions({ ...local, position: 40 }, host), ['seek']);
+  // Ads move a listener's clock, so a difference alone is not a reason to seek.
+  assert.deepEqual(syncActions({ ...local, position: 40 }, host), []);
+  assert.deepEqual(syncActions({ ...local, position: 40 }, host, true), ['seek']);
   assert.deepEqual(syncActions({ ...local, playing: false, paused: true }, host), ['play']);
   // The host skipped while paused, then the new song started.
   assert.deepEqual(syncActions(cued, host), ['play']);
@@ -83,6 +85,17 @@ test('listeners follow the host', () => {
   assert.deepEqual(syncActions(local, { ...host, playing: false }), ['pause']);
   assert.deepEqual(syncActions({ ...local, position: 0, playing: false, buffering: true }, host), []);
   assert.deepEqual(syncActions(local, { videoId: null }), ['stop']);
+});
+
+test('a listener moves only when the host jumps', () => {
+  const at = (position, playing = true) => ({ videoId: ID, position, playing });
+  assert.equal(hostJumped(at(60), at(62), 2), false); // normal progress
+  assert.equal(hostJumped(at(60), at(64), 2), false); // a little delay
+  assert.equal(hostJumped(at(60, false), at(60), 2), false); // paused
+  assert.equal(hostJumped(at(60), at(120), 2), true); // host seeked forward
+  assert.equal(hostJumped(at(60), at(10), 2), true); // host seeked back
+  assert.equal(hostJumped(null, at(10), 2), false); // first update
+  assert.equal(hostJumped(at(60), { ...at(10), videoId: 'aaaaaaaaaaa' }, 2), false); // new song is a load
 });
 
 test('share links can open partway through a song', () => {
