@@ -32,7 +32,8 @@ This is a one-time copy: later changes on YouTube do not appear. Private playlis
 ## Listen together (live)
 
 On your page, press **Start live session** and send the link. Listeners enter a name and press
-**Join and listen**. You then choose who to let in: each request shows under **Waiting to join**
+**Join and listen**. The name is remembered on that device, so it is filled in next time; a listener
+can change it before joining. You then choose who to let in: each request shows under **Waiting to join**
 with **Let in** and **Decline** buttons. Only people you let in hear the song, at about the same
 point, and follow when you play, pause, seek or skip.
 

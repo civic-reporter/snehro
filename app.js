@@ -7,6 +7,7 @@ import { isSessionId, hostSession, joinSession } from './live.js?v=4';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
+const LISTENER_NAME_KEY = 'snehro.listenerName';
 // A live host sends an update every 2 seconds.
 const FRESH_MS = 4000; // older updates no longer say where the host is
 const SILENT_MS = 10000; // this long without one means the connection is dead
@@ -869,6 +870,12 @@ function start() {
 
   if (live !== null) {
     hostName = cleanName(hash.get('n'));
+    try {
+      // The name this listener used last time on this device.
+      $('listener-name').value = cleanName(localStorage.getItem(LISTENER_NAME_KEY));
+    } catch {
+      // Storage is blocked: the name can still be typed for this visit.
+    }
     playlist = { name: 'Live session', songs: [] };
     $('empty').textContent = 'The songs appear when you join.';
     if (sessionId) showJoin('Press join to hear what the host is playing.');
@@ -910,6 +917,13 @@ $('name').addEventListener('input', () => {
   saveDraft();
   $('share-link').hidden = true;
   hosting?.send(listMessage());
+});
+$('listener-name').addEventListener('input', () => {
+  try {
+    localStorage.setItem(LISTENER_NAME_KEY, cleanName($('listener-name').value));
+  } catch {
+    // Storage is blocked: the name lasts until the page is closed.
+  }
 });
 $('host-name').addEventListener('input', () => {
   hostName = cleanName($('host-name').value);
