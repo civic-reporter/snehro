@@ -216,7 +216,9 @@ button:disabled { opacity: 0.35; cursor: default; }
 .field { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; }
 .field.grow { flex-grow: 2; }
 .field > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-#add-form .button { min-height: 47px; padding-inline: 30px; }
+/* Same height as the text fields beside it, so the row lines up. */
+#add-form .button { height: 49px; padding-inline: 30px; }
+#add-form input:not([type="checkbox"]) { height: 49px; }
 .names {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
   padding-top: 16px;
