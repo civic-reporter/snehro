@@ -37,6 +37,7 @@ let sessionId = null; // set when this page was opened from a live link
 let hostState = null;
 let lastStateAt = 0; // when the last host update arrived
 let seekPending = false; // the host jumped; listeners move once they can
+let songChanged = false; // the host started a new song while this listener was connected
 let hostName = ''; // yours when hosting, the host's when listening
 let hostGone = false; // the session ended or could not be reached
 let lastHeard = 0; // when a connected listener last got an update
@@ -720,9 +721,11 @@ async function applyHostState() {
   }, host, seekPending);
   // The seek waits until the player is started, so a jump is never lost.
   if (actions.includes('seek') || actions.includes('load')) seekPending = false;
+  if (actions.includes('load')) songChanged = false;
   for (const action of actions) {
     if (action === 'load') {
-      const video = { videoId: host.videoId, startSeconds: host.position };
+      // Someone joining mid-song starts at the host's point; otherwise a new song starts at 0.
+      const video = { videoId: host.videoId, startSeconds: songChanged ? 0 : host.position };
       if (host.playing) player.loadVideoById(video);
       else player.cueVideoById(video);
     } else if (action === 'seek') player.seekTo(host.position, true);
@@ -764,6 +767,9 @@ function onHostMessage(message) {
     if (!state) return;
     const now = Date.now();
     if (hostJumped(hostState, state, (now - lastStateAt) / 1000)) seekPending = true;
+    // A new song starts from the beginning. The host's position at that moment can be
+    // the clock of a pre-roll ad, which would make listeners skip the start of the song.
+    if (hostState && hostState.videoId !== state.videoId) songChanged = true;
     lastStateAt = now;
     hostState = state;
     renderStage();
@@ -795,6 +801,7 @@ async function follow() {
   following = attempt;
   hostGone = false;
   seekPending = false;
+  songChanged = false;
   renderStage();
   renderChat();
   document.body.classList.add('following');
