@@ -184,7 +184,7 @@ function togglePlay() {
 }
 
 function render() {
-  $('eyebrow').textContent = sessionId ? 'Live session' : editing ? 'Your studio' : 'Shared playlist';
+  $('eyebrow').textContent = sessionId ? 'Live session' : editing ? 'You and me, listening together' : 'Shared playlist';
   const total = playlist.songs.length;
   $('count').textContent = `${total} ${total === 1 ? 'song' : 'songs'}`;
   $('heading').textContent = editing ? 'Our music' : playlist.name;
