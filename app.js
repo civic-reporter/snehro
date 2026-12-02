@@ -507,6 +507,8 @@ function broadcast() {
 
 function showLive({ on, heading, info, action }) {
   $('together').hidden = false;
+  // Open the dropdown when a session is running or a listener has a link to join.
+  if (on || sessionId) $('together').open = true;
   $('together').classList.toggle('on', on);
   $('live-heading').textContent = heading;
   $('live-info').textContent = info;
