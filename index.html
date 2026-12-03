@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -28,7 +28,9 @@
     <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
-    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
+    <symbol id="i-remove"viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -37,6 +39,7 @@
       Snehro
     </a>
     <div class="top-actions">
+      <button type="button" id="theme" class="round theme" aria-label="Switch between light and dark" title="Switch between light and dark"><svg class="icon"><use id="theme-icon" href="#i-moon"/></svg></button>
       <a id="home" class="pill" href="./" hidden>Make your own page</a>
       <button type="button" id="fresh" class="button" hidden><svg class="icon"><use href="#i-fresh"/></svg> Start fresh</button>
     </div>
@@ -98,10 +101,6 @@
             <label class="field grow">
               <span>YouTube video or playlist link</span>
               <input id="url" required placeholder="Paste a video or playlist link" autocomplete="off">
-            </label>
-            <label class="field">
-              <span>Song title (optional)</span>
-              <input id="title" maxlength="150" placeholder="Filled in from YouTube" autocomplete="off">
             </label>
             <button type="submit" class="button primary">Add</button>
           </form>
@@ -178,6 +177,6 @@
       <p><a href="privacy.html">Privacy and copyright</a></p>
     </footer>
   </main>
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>

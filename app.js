@@ -13,6 +13,26 @@ const ALERTS_KEY = 'snehro.alerts';
 const FRESH_MS = 4000; // older updates no longer say where the host is
 const SILENT_MS = 10000; // this long without one means the connection is dead
 const $ = (id) => document.getElementById(id);
+const THEME_KEY = 'snehro.theme';
+
+// Light or dark. With no saved choice, the page follows the system setting.
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  $('theme-icon').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  $('theme').setAttribute('aria-pressed', String(dark));
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0b10' : '#f4f5f9';
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem(THEME_KEY); } catch { /* private window: no saved choice */ }
+applyTheme(savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'system');
+$('theme').addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme === 'dark'
+    || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const next = dark ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* the choice lasts only this page */ }
+  applyTheme(next);
+});
 
 // Why a listener was turned away, in words they can read.
 const DECLINED = {
@@ -315,13 +335,12 @@ async function addSong(event) {
   const listId = parsePlaylistId(link);
   if (!id && !listId) return status('That does not look like a YouTube video or playlist link.');
   $('add-playlist').hidden = true;
-  const typed = $('title').value.trim();
   $('add-form').reset();
   if (!id) return importPlaylist(listId);
 
   if (playlist.songs.length >= MAX_SONGS) return status(`A list can hold ${MAX_SONGS} songs.`);
   status('Adding…');
-  const title = typed || (await fetchTitle(id));
+  const title = await fetchTitle(id);
   if (playlist.songs.length >= MAX_SONGS) return status(`A list can hold ${MAX_SONGS} songs.`);
   playlist.songs.push({ id, title: (title || `Video ${id}`).slice(0, 150) });
   changed();
