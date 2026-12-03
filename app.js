@@ -4,6 +4,7 @@ import {
   cleanName, cleanChat, CHAT_GAP_MS, notPlayingMessage,
 } from './lib.js?v=6';
 import { isSessionId, hostSession, joinSession } from './live.js?v=6';
+import { setupTheme } from './theme.js?v=1';
 
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
@@ -13,26 +14,7 @@ const ALERTS_KEY = 'snehro.alerts';
 const FRESH_MS = 4000; // older updates no longer say where the host is
 const SILENT_MS = 10000; // this long without one means the connection is dead
 const $ = (id) => document.getElementById(id);
-const THEME_KEY = 'snehro.theme';
-
-// Light or dark. With no saved choice, the page follows the system setting.
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  $('theme-icon').setAttribute('href', dark ? '#i-sun' : '#i-moon');
-  $('theme').setAttribute('aria-pressed', String(dark));
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0b10' : '#f4f5f9';
-}
-let savedTheme = null;
-try { savedTheme = localStorage.getItem(THEME_KEY); } catch { /* private window: no saved choice */ }
-applyTheme(savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'system');
-$('theme').addEventListener('click', () => {
-  const dark = document.documentElement.dataset.theme === 'dark'
-    || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const next = dark ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_KEY, next); } catch { /* the choice lasts only this page */ }
-  applyTheme(next);
-});
+setupTheme();
 
 // Why a listener was turned away, in words they can read.
 const DECLINED = {

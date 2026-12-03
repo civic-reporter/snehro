@@ -9,11 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=11">
+  <script>
+    // Apply the saved theme before the page paints, so it does not flash.
+    try { const t = localStorage.getItem('snehro.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -22,6 +28,7 @@
       Snehro
     </a>
     <div class="top-actions">
+      <button type="button" id="theme" class="round theme" aria-label="Switch between light and dark" title="Switch between light and dark"><svg class="icon"><use id="theme-icon" href="#i-moon"/></svg></button>
       <a class="pill" href="./">Back to Snehro</a>
     </div>
   </header>
@@ -42,5 +49,6 @@
       <p>Snehro does not host, download or copy music. Songs play in YouTube's own player and YouTube's terms apply. Share only songs and links you have the right to share.</p>
     </section>
   </main>
+  <script type="module">import { setupTheme } from './theme.js?v=1'; setupTheme();</script>
 </body>
 </html>
