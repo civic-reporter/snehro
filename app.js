@@ -662,11 +662,12 @@ function updateTitle() {
 }
 
 /**
- * Tells the host about a join request or chat message, but only while the page is hidden,
- * so nothing pops up while they are already looking at it.
+ * Tells the host about a join request or chat message, but only while they are away
+ * from the page: the tab is hidden, or another window has the focus. Nothing pops up
+ * while they are already looking at it.
  */
 function alertHost(title, body) {
-  if (!alerts || !document.hidden) return;
+  if (!alerts || !(document.hidden || !document.hasFocus())) return;
   unread += 1;
   updateTitle();
   if (desktopAlerts()) {
@@ -1037,6 +1038,11 @@ $('next').addEventListener('click', () => next(1));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   lastHeard = Math.max(lastHeard, Date.now() - SILENT_MS + FRESH_MS);
+  unread = 0;
+  updateTitle();
+});
+// Coming back to the window (not just the tab) clears the count too.
+window.addEventListener('focus', () => {
   unread = 0;
   updateTitle();
 });
