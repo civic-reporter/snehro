@@ -39,6 +39,11 @@ one every 2 seconds per listener, and nothing is stored. Under **Listening now**
 **Mute chat** for someone (they stay connected but their messages are hidden) or **Remove** them
 from the session. A removed person can ask to join again with the same link.
 
+Tick **Tell me when someone asks to join or chats** to be alerted while the page is in the background:
+the tab title shows a count, and the browser shows a notification if you allow it. Nothing is
+shown while the page is open, and the choice is remembered on this device. Notifications can show
+chat text on a locked screen, so turn them off on a shared device.
+
 You can add songs one at a time while live. If nothing is playing, a song you add starts at once;
 otherwise it joins the end of the list. After the last song the session goes quiet instead of
 repeating (unless Shuffle is on). Whenever you are

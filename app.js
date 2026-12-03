@@ -8,6 +8,7 @@ import { isSessionId, hostSession, joinSession } from './live.js?v=6';
 const DRAFT_KEY = 'snehro.playlist';
 const NAME_KEY = 'snehro.name';
 const LISTENER_NAME_KEY = 'snehro.listenerName';
+const ALERTS_KEY = 'snehro.alerts';
 // A live host sends an update every 2 seconds.
 const FRESH_MS = 4000; // older updates no longer say where the host is
 const SILENT_MS = 10000; // this long without one means the connection is dead
@@ -43,6 +44,9 @@ let adsPlaying = false; // the host has marked that an advertisement is playing
 let hostGone = false; // the session ended or could not be reached
 let lastHeard = 0; // when a connected listener last got an update
 let heartbeat = null;
+let alerts = false; // the host wants to hear about join requests and chat while the page is hidden
+let unread = 0; // alerts shown since the page was last visible
+let knownPending = new Set(); // tokens of join requests already announced
 
 // ---------- Draft storage (the owner's browser only) ----------
 
@@ -193,7 +197,7 @@ function render() {
   const total = playlist.songs.length;
   $('count').textContent = `${total} ${total === 1 ? 'song' : 'songs'}`;
   $('heading').textContent = editing ? 'Our music' : playlist.name;
-  document.title = `${editing ? 'Our music' : playlist.name} · Snehro`;
+  updateTitle();
   const list = $('songs');
   list.replaceChildren();
   playlist.songs.forEach((song, i) => {
@@ -588,6 +592,10 @@ function textButton(label, onClick, primary = false) {
 
 /** The host's two lists: people waiting to be let in, and people listening. */
 function renderPeople({ pending, listeners }) {
+  for (const p of pending) {
+    if (!knownPending.has(p.token)) alertHost('Join request', `${p.name} wants to listen`);
+  }
+  knownPending = new Set(pending.map((p) => p.token));
   $('request-list').replaceChildren(...pending.map((p) => personRow(p.name, [
     textButton('Let in', () => hosting?.approve(p.token), true),
     textButton('Decline', () => hosting?.decline(p.token)),
@@ -632,7 +640,60 @@ function renderChat() {
   $('chat-note').textContent = hosting
     ? 'Only the people you let in can chat.'
     : approved ? '' : 'You can chat once the host lets you in.';
+  renderAlerts();
 }
+
+// ---------- Host alerts (optional) ----------
+
+const desktopAlerts = () => 'Notification' in window && Notification.permission === 'granted';
+
+function renderAlerts() {
+  $('alerts-field').hidden = !hosting;
+  $('alerts').checked = alerts;
+  $('alerts-note').textContent = alerts && !desktopAlerts()
+    ? 'Desktop notifications are off in this browser, so only the page title will show new activity.'
+    : '';
+}
+
+function updateTitle() {
+  const title = `${editing ? 'Our music' : playlist.name} · Snehro`;
+  document.title = unread ? `(${unread}) ${title}` : title;
+}
+
+/**
+ * Tells the host about a join request or chat message, but only while the page is hidden,
+ * so nothing pops up while they are already looking at it.
+ */
+function alertHost(title, body) {
+  if (!alerts || !document.hidden) return;
+  unread += 1;
+  updateTitle();
+  if (desktopAlerts()) {
+    try {
+      new Notification(title, { body });
+    } catch {
+      // This browser refused to show it: the page title still counts it.
+    }
+  }
+}
+
+$('alerts').addEventListener('change', async () => {
+  alerts = $('alerts').checked;
+  try {
+    localStorage.setItem(ALERTS_KEY, String(alerts));
+  } catch {
+    // Storage is blocked: the choice lasts until the page is closed.
+  }
+  // Asking has to come from this click, so the browser may show its permission prompt.
+  if (alerts && 'Notification' in window && Notification.permission === 'default') {
+    try {
+      await Notification.requestPermission();
+    } catch {
+      // Some browsers cannot ask: the page title still shows new activity.
+    }
+  }
+  renderAlerts();
+});
 
 function sendChat(event) {
   event.preventDefault();
@@ -665,7 +726,10 @@ async function startHosting() {
         showHosting(people.listeners.length);
         renderPeople(people);
       },
-      onChat: addChat,
+      onChat: (chat) => {
+        addChat(chat);
+        alertHost(`Chat from ${chat.name}`, chat.text);
+      },
     });
   } catch {
     showHostIdle();
@@ -689,6 +753,9 @@ function stopHosting() {
   hosting = null;
   hidePeople();
   clearChat();
+  knownPending = new Set();
+  unread = 0;
+  updateTitle();
   renderChat();
   showHostIdle();
   status('Live session ended.');
@@ -867,6 +934,11 @@ function onLiveButton() {
 // ---------- Which page are we showing? ----------
 
 function start() {
+  try {
+    alerts = localStorage.getItem(ALERTS_KEY) === 'true';
+  } catch {
+    alerts = false; // Storage is blocked: the choice lasts until the page is closed.
+  }
   const hash = new URLSearchParams(location.hash.slice(1));
   const shared = hash.get('p');
   const live = hash.get('live');
@@ -962,7 +1034,10 @@ $('next').addEventListener('click', () => next(1));
 // A listener coming back gets a few seconds for updates to resume before the
 // connection is judged dead. The next update brings the player into step.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) lastHeard = Math.max(lastHeard, Date.now() - SILENT_MS + FRESH_MS);
+  if (document.hidden) return;
+  lastHeard = Math.max(lastHeard, Date.now() - SILENT_MS + FRESH_MS);
+  unread = 0;
+  updateTitle();
 });
 setInterval(checkConnection, 2000);
 // Opening a share link from the same tab only changes the hash.

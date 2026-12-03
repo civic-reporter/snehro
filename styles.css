@@ -420,3 +420,8 @@ body.is-playing .bars i { animation: bounce 0.9s ease-in-out infinite alternate;
 #chat-form input { flex: 1; min-width: 0; }
 #chat-form .button { flex: none; }
 #chat-note { font-size: 0.84rem; }
+
+.alerts { display: grid; gap: 6px; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; cursor: pointer; }
+.check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+#alerts-note { font-size: 0.84rem; }

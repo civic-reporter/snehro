@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <svg hidden xmlns="http://www.w3.org/2000/svg">
@@ -132,6 +132,14 @@
           </div>
           <input id="live-link" readonly aria-label="Live session link" hidden>
 
+          <div id="alerts-field" class="alerts" hidden>
+            <label class="check">
+              <input type="checkbox" id="alerts" autocomplete="off">
+              <span>Tell me when someone asks to join or chats, while this page is in the background</span>
+            </label>
+            <p id="alerts-note" class="muted"></p>
+          </div>
+
           <div id="requests" class="people" hidden>
             <h3>Waiting to join</h3>
             <ul id="request-list"></ul>
@@ -170,6 +178,6 @@
       <p><a href="privacy.html">Privacy and copyright</a></p>
     </footer>
   </main>
-  <script type="module" src="app.js?v=10"></script>
+  <script type="module" src="app.js?v=11"></script>
 </body>
 </html>
