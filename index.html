@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Make a list of your YouTube songs and listen together live.">
+  <meta name="description" content="Make a list of your YouTube videos and watch and listen together live.">
   <meta name="theme-color" content="#7c4dff">
   <title>Snehro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,9 +93,9 @@
       </section>
 
       <div class="side">
-        <nav class="tabs" aria-label="Add songs and listen together">
+        <nav class="tabs" aria-label="Add songs and watch together">
           <button type="button" id="tab-editor" class="tab" aria-expanded="false" aria-controls="editor" hidden><svg class="icon"><use href="#i-add"/></svg> Add songs</button>
-          <button type="button" id="tab-together" class="tab" aria-expanded="false" aria-controls="together" hidden><span class="dot"></span><svg class="icon"><use href="#i-live"/></svg> Listen together</button>
+          <button type="button" id="tab-together" class="tab" aria-expanded="false" aria-controls="together" hidden><span class="dot"></span><svg class="icon"><use href="#i-live"/></svg> Watch together</button>
         </nav>
 
         <section id="editor" class="panel" aria-labelledby="add-heading" hidden>
@@ -122,7 +122,7 @@
         </section>
 
         <section id="together" class="panel live" aria-labelledby="live-heading" hidden>
-          <h2 id="live-heading">Listen together</h2>
+          <h2 id="live-heading">Watch together</h2>
           <p id="live-info" class="muted"></p>
           <label id="listener-field" class="field" hidden>
             <span>Your name (the host sees this when you ask to join)</span>
@@ -148,7 +148,7 @@
             <ul id="request-list"></ul>
           </div>
           <div id="listeners-box" class="people" hidden>
-            <h3>Listening now</h3>
+            <h3>Watching now</h3>
             <ul id="listener-list"></ul>
           </div>
 

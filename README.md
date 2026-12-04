@@ -1,6 +1,6 @@
 # Snehro
 
-Make a list of your YouTube songs and listen to them together live with others.
+Make a list of YouTube videos and watch or listen to them together live with others.
 It is a static site for GitHub Pages: no server, accounts, API keys or build step.
 
 ## Put it online
@@ -14,7 +14,7 @@ It is a static site for GitHub Pages: no server, accounts, API keys or build ste
 ## Use it
 
 Open the site, paste YouTube links into **Add songs**, then start a live session to share
-what you are listening to (see below).
+what you are watching (see below).
 
 Your list stays in this browser, so refreshing the page keeps it. For a completely new screen,
 press **Start fresh**. After you confirm, it removes your songs and list name (your name is kept)
@@ -26,16 +26,16 @@ Paste a playlist link to copy its songs into your list (up to 200 in total). If 
 video link that is part of a playlist, only the video is added, with a button to add the rest.
 This is a one-time copy: later changes on YouTube do not appear. Private playlists cannot be read.
 
-## Listen together (live)
+## Watch together (live)
 
 On your page, press **Start live session** and send the link. Listeners enter a name and press
-**Join and listen**. The name is remembered on that device, so it is filled in next time; a listener
+**Join and watch**. The name is remembered on that device, so it is filled in next time; a listener
 can change it before joining. You then choose who to let in: each request shows under **Waiting to join**
-with **Let in** and **Decline** buttons. Only people you let in hear the song, at about the same
+with **Let in** and **Decline** buttons. Only people you let in see and hear the video, at about the same
 point, and follow when you play, pause, seek or skip.
 
 Approved listeners can chat, and you can chat too. Messages are plain text of up to 200 characters,
-one every 2 seconds per listener, and nothing is stored. Under **Listening now** you can
+one every 2 seconds per listener, and nothing is stored. Under **Watching now** you can
 **Mute chat** for someone (they stay connected but their messages are hidden) or **Remove** them
 from the session. A removed person can ask to join again with the same link.
 

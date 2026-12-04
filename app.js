@@ -195,10 +195,10 @@ function togglePlay() {
 }
 
 function render() {
-  $('eyebrow').textContent = sessionId ? 'Live session' : editing ? 'You and me, listening together' : 'Shared playlist';
+  $('eyebrow').textContent = sessionId ? 'Live session' : editing ? 'You and me, watching together' : 'Shared playlist';
   const total = playlist.songs.length;
   $('count').textContent = `${total} ${total === 1 ? 'song' : 'songs'}`;
-  $('heading').textContent = editing ? 'Our music' : playlist.name;
+  $('heading').textContent = editing ? 'Our videos' : playlist.name;
   updateTitle();
   const list = $('songs');
   list.replaceChildren();
@@ -539,8 +539,8 @@ function showHostIdle() {
   $('live-link').hidden = true;
   showLive({
     on: false,
-    heading: 'Listen together',
-    info: 'Start a live session and send the link. Others hear the same song at the same point, and follow when you pause or skip.',
+    heading: 'Watch together',
+    info: 'Start a live session and send the link. Others see and hear the same video at the same point, and follow when you pause or skip.',
     action: 'Start live session',
   });
 }
@@ -549,7 +549,7 @@ function showHosting(count) {
   showLive({
     on: true,
     heading: 'You are live',
-    info: `${count} ${count === 1 ? 'person is' : 'people are'} listening. Keep this page open. When nothing is playing, a song you add starts at once.`,
+    info: `${count} ${count === 1 ? 'person is' : 'people are'} watching and listening. Keep this page open. When nothing is playing, a video you add starts at once.`,
     action: 'End session',
   });
   $('copy-live').hidden = false;
@@ -594,7 +594,7 @@ function textButton(label, onClick, primary = false) {
 /** The host's two lists: people waiting to be let in, and people listening. */
 function renderPeople({ pending, listeners }) {
   for (const p of pending) {
-    if (!knownPending.has(p.token)) alertHost('Join request', `${p.name} wants to listen`);
+    if (!knownPending.has(p.token)) alertHost('Join request', `${p.name} wants to join`);
   }
   knownPending = new Set(pending.map((p) => p.token));
   $('request-list').replaceChildren(...pending.map((p) => personRow(p.name, [
@@ -657,7 +657,7 @@ function renderAlerts() {
 }
 
 function updateTitle() {
-  const title = `${editing ? 'Our music' : playlist.name} · Snehro`;
+  const title = `${editing ? 'Our videos' : playlist.name} · Snehro`;
   document.title = unread ? `(${unread}) ${title}` : title;
 }
 
@@ -718,7 +718,7 @@ function sendChat(event) {
 }
 
 async function startHosting() {
-  showLive({ on: false, heading: 'Listen together', info: 'Starting…', action: 'Start live session' });
+  showLive({ on: false, heading: 'Watch together', info: 'Starting…', action: 'Start live session' });
   $('live-button').disabled = true;
   try {
     hosting = await hostSession({
@@ -832,7 +832,7 @@ function onHostMessage(message) {
     render();
     showLive({
       on: true,
-      heading: 'Listening live',
+      heading: 'Watching live',
       info: 'You hear what the host plays. If the video does not start by itself, tap it once.',
       action: 'Leave',
     });
@@ -861,7 +861,7 @@ function onHostMessage(message) {
 
 function showJoin(info) {
   $('listener-field').hidden = false;
-  showLive({ on: false, heading: 'Join the live session', info, action: 'Join and listen' });
+  showLive({ on: false, heading: 'Join the live session', info, action: 'Join and watch' });
 }
 
 function stopFollowing(reason, gone = false) {
@@ -906,7 +906,7 @@ async function follow() {
     showLive({
       on: false,
       heading: 'Waiting for the host',
-      info: 'The host lets people in one at a time. You will hear the music once you are in.',
+      info: 'The host lets people in one at a time. You will see and hear the video once you are in.',
       action: 'Leave',
     });
     renderChat();
